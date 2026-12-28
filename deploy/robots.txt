@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /mine
+Disallow: /teacher
+
+Sitemap: https://your-domain.com/sitemap.xml

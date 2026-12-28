@@ -1,0 +1,142 @@
+/* 后端页面补充样式（在 prototype.css 设计系统之上） */
+
+.user-chip {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    color: var(--ink-soft);
+    letter-spacing: .04em;
+    padding-right: 12px;
+    border-right: 1px solid var(--line);
+}
+
+/* 提示条 */
+.flash {
+    margin-top: 16px;
+    padding: 12px 18px;
+    border-left: 3px solid var(--teal);
+    background: var(--paper-light);
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: .03em;
+    color: var(--ink-soft);
+    box-shadow: var(--shadow-sm);
+}
+.flash.error { border-left-color: var(--accent); color: var(--accent-deep); background: var(--accent-wash); }
+.flash.success { border-left-color: #4f7c56; }
+
+/* 详情页侧栏 / 表单补充 */
+.tool-btn { text-decoration: none; }
+.tool-btn.is-fav { color: var(--accent); }
+.note-writer { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.note-writer label {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: .14em;
+    color: var(--muted);
+    margin-bottom: 8px;
+}
+.note-writer textarea {
+    width: 100%;
+    min-height: 78px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    padding: 9px 11px;
+    font-family: var(--font-serif);
+    font-size: 13px;
+    line-height: 1.8;
+    resize: vertical;
+    outline: none;
+}
+.note-writer textarea:focus { border-color: var(--accent); }
+.note-writer button { margin-top: 10px; width: 100%; padding: 9px; font-size: 12px; }
+
+/* 空状态 / 文本补充 */
+.empty-inline {
+    padding: 34px 10px;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: .04em;
+    text-align: center;
+}
+.prose { white-space: normal; }
+.prose p { white-space: pre-line; }
+.course-handout { white-space: pre-line; }
+.q-meta { margin-top: 18px; }
+
+/* 列表行用 a 标签时保持原样式 */
+a.poem-row, a.index-item { color: inherit; text-decoration: none; }
+a.poem-row:hover .row-title strong { color: var(--accent); }
+.poem-row .row-line { display: block; }
+.filter-chip a { font-size: 14px; line-height: 1; color: inherit; opacity: .7; }
+.filter-chip a:hover { opacity: 1; }
+.hot-words a {
+    color: var(--ink-soft);
+    border-bottom: 1px dashed var(--line-strong);
+    padding-bottom: 1px;
+    transition: color .2s, border-color .2s;
+}
+.hot-words a:hover { color: var(--accent); border-color: var(--accent); }
+
+/* 登录 / 注册 表单错误 */
+.form-error {
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-wash);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--accent-deep);
+}
+.field .form-hint { font-family: var(--font-ui); font-size: 11px; color: var(--faint); margin-top: 6px; }
+
+/* 详情页进度文本 */
+.progress-text strong { font-weight: 400; }
+
+/* 列表分页 */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 34px 0 70px;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--muted);
+}
+.pagination .page-link {
+    padding: 7px 16px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+    letter-spacing: .04em;
+    transition: color .2s, border-color .2s, background .2s;
+}
+.pagination .page-link:hover { color: var(--accent); border-color: var(--accent); background: var(--paper-light); }
+.pagination .page-link.is-disabled { opacity: .35; pointer-events: none; }
+.pagination .page-info { letter-spacing: .04em; }
+
+/* 课内课本选择 */
+.book-filter-form { margin: 0 0 6px; }
+.book-select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--paper-light, #fff);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+.book-select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filter-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+}

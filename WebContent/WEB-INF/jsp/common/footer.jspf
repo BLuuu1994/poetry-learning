@@ -1,0 +1,44 @@
+<%@ page pageEncoding="UTF-8" %>
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <div class="footer-brand">
+                    <span class="seal" aria-hidden="true">詩</span>
+                    <strong>诗词讲堂</strong>
+                </div>
+                <p>面向课内必学与课外拓展的古诗文讲解学习网站。收录先秦至南北朝古诗，逐句注释、白话译文、历史本事与配套课程。</p>
+            </div>
+            <div class="footer-col">
+                <h4>浏览</h4>
+                <ul>
+                    <li><a href="${ctx}/library">诗文库</a></li>
+                    <li><a href="${ctx}/required">课内必学</a></li>
+                    <li><a href="${ctx}/extend">课外拓展</a></li>
+                    <li><a href="${ctx}/course">课程中心</a></li>
+                    <li><a href="${ctx}/exam">课后练习</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>说明</h4>
+                <ul>
+                    <li><a href="${ctx}/teacher">教师工作台</a></li>
+                    <li><a href="${ctx}/mine">我的学习</a></li>
+                    <li><a href="${ctx}/login">登录 / 注册</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 诗词讲堂 · 网站设计与开发课程实验</span>
+            <span>内容声明：古诗文原文属公有领域；注释与赏析为教学整理，仅供学习研究</span>
+            <span>在线 ${empty applicationScope.onlineCount ? 0 : applicationScope.onlineCount} 人</span>
+        </div>
+    </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="${ctx}/static/js/app.js"></script>
+</body>
+</html>

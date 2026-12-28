@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>诗词讲堂 · 古诗文讲解学习</title>
+  <meta name="description" content="诗词讲堂：面向课内必学与课外拓展的古诗文逐句讲解学习网站（UI 原型）。">
+  <link rel="stylesheet" href="../static/css/prototype.css">
+</head>
+<body>
+
+<!-- ==================== 页头 ==================== -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#home" data-nav="home" aria-label="诗词讲堂 首页">
+      <span class="seal" aria-hidden="true">詩</span>
+      <span class="brand-text">
+        <strong>诗词讲堂</strong>
+        <em>古诗文讲解学习</em>
+      </span>
+    </a>
+
+    <nav class="main-nav" id="mainNav" aria-label="主导航">
+      <a href="#home" data-nav="home">首页</a>
+      <a href="#library" data-nav="library">诗文库</a>
+      <a href="#required" data-nav="required">课内必学</a>
+      <a href="#extend" data-nav="extend">课外拓展</a>
+      <a href="#course" data-nav="course">课程中心</a>
+      <a href="#exam" data-nav="exam">练习</a>
+      <a href="#mine" data-nav="mine">我的学习</a>
+      <a href="#teacher" data-nav="teacher">教师工作台</a>
+    </nav>
+
+    <div class="header-actions">
+      <span class="online"><i></i>在线 128</span>
+      <a class="auth-link" href="#auth" data-nav="auth">登录 / 注册</a>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ============================================================
+       视图 1：首页
+       ============================================================ -->
+  <section class="view" id="view-home" aria-labelledby="homeTitle">
+    <div class="portal">
+      <div class="container portal-grid">
+        <div class="portal-copy">
+          <h1 id="homeTitle" class="reveal">读一首古诗，<br>知其<span class="accent">所以然</span>。</h1>
+          <p class="portal-sub reveal" style="--d:.08s">先秦至南北朝的古典诗歌学习站。首页只做一件事：帮你找到要去的专区。</p>
+          <form class="search-large reveal" id="homeSearch" style="--d:.16s" role="search">
+            <input id="homeSearchInput" type="search" placeholder="搜篇名、作者或名句，如「关关雎鸠」" autocomplete="off" aria-label="搜索诗文">
+            <button type="submit" aria-label="开始检索">
+              检索
+              <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+          <div class="hot-words reveal" style="--d:.24s">
+            <span>热门</span>
+            <button type="button" data-kw="关雎">关雎</button>
+            <button type="button" data-kw="木兰辞">木兰辞</button>
+            <button type="button" data-kw="敕勒歌">敕勒歌</button>
+            <button type="button" data-kw="长歌行">长歌行</button>
+            <button type="button" data-kw="离骚">离骚</button>
+          </div>
+        </div>
+
+        <aside class="daily-poem reveal" style="--d:.14s" aria-label="今日一诗">
+          <span class="volume">今日一诗</span>
+          <h2><a href="#detail/mulan" data-poem="mulan">木兰辞</a></h2>
+          <p class="daily-line">唧唧复唧唧，木兰当户织。</p>
+          <p class="daily-meta">北朝乐府 · 初中 · 课内必学</p>
+          <button class="text-link" type="button" data-poem="mulan">
+            查看逐句讲解
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </button>
+          <span class="seal" aria-hidden="true">詩</span>
+        </aside>
+      </div>
+    </div>
+
+    <div class="section portal-index-section">
+      <div class="container">
+        <header class="index-head reveal">
+          <span class="volume">卷目</span>
+          <h2>六个专区，各专一事</h2>
+        </header>
+        <div class="portal-index">
+          <a class="index-item reveal" href="#library" data-nav="library">
+            <span class="index-no">卷一</span>
+            <span class="index-main"><strong>诗文库</strong><em>全部篇目，按朝代、体裁、学段筛选与检索</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="index-item reveal" style="--d:.05s" href="#required" data-nav="required">
+            <span class="index-no">卷二</span>
+            <span class="index-main"><strong>课内必学</strong><em>新课标与部编版教材篇目，按小学、初中、高中同步</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="index-item reveal" style="--d:.1s" href="#extend" data-nav="extend">
+            <span class="index-no">卷三</span>
+            <span class="index-main"><strong>课外拓展</strong><em>诗经、楚辞、汉乐府、南北朝民歌与文人五言</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="index-item reveal" style="--d:.15s" href="#course" data-nav="course">
+            <span class="index-no">卷四</span>
+            <span class="index-main"><strong>课程中心</strong><em>视频精讲、音频赏析与图文讲义</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="index-item reveal" style="--d:.2s" href="#exam" data-nav="exam">
+            <span class="index-no">卷五</span>
+            <span class="index-main"><strong>练习</strong><em>课后练习、即时判分与错题巩固</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="index-item reveal" style="--d:.25s" href="#mine" data-nav="mine">
+            <span class="index-no">卷六</span>
+            <span class="index-main"><strong>我的学习</strong><em>学习进度、笔记、错题本与收藏</em></span>
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 2：诗文库（筛选 + 列表）
+       ============================================================ -->
+  <section class="view" id="view-library" aria-labelledby="libraryTitle">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span><span class="current" id="libraryCrumb">诗文库</span>
+        </nav>
+        <h1 id="libraryTitle">诗文库</h1>
+        <p class="sub" id="librarySub">唐以前的古诗词，课内必学与课外拓展并置。按朝代、体裁、学段筛选，或直接搜名句。</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="library-toolbar">
+        <span class="toolbar-title" id="librarySectionLabel">全部篇目</span>
+        <label class="library-search-mini">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+          <input id="librarySearch" type="search" placeholder="在结果中搜篇名、作者或名句" aria-label="在诗文库中搜索">
+        </label>
+      </div>
+
+      <div class="library-layout">
+        <aside class="filter-panel" aria-label="筛选">
+          <div class="filter-group">
+            <h3>朝代</h3>
+            <div data-filter-group="dynasty"></div>
+          </div>
+          <div class="filter-group">
+            <h3>体裁</h3>
+            <div data-filter-group="genre"></div>
+          </div>
+          <div class="filter-group">
+            <h3>学段</h3>
+            <div data-filter-group="stage"></div>
+          </div>
+          <button class="filter-reset" type="button" id="filterReset">清空全部筛选</button>
+        </aside>
+
+        <div>
+          <div class="active-filters" id="activeFilters"></div>
+          <div class="result-meta">
+            <span id="resultCount">共 15 篇</span>
+            <span>按朝代与教材顺序排列</span>
+          </div>
+          <div class="poem-rows library" id="libraryRows"></div>
+          <div class="empty" id="libraryEmpty" hidden>
+            <span class="empty-mark" aria-hidden="true">无</span>
+            <p>没有找到符合条件的篇目。换个关键词，或清空筛选再试一次。</p>
+            <button class="text-link" type="button" id="emptyReset">清空筛选</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 3：诗文详情（双栏逐句对照）
+       ============================================================ -->
+  <section class="view" id="view-detail" aria-labelledby="detailTitle">
+    <div class="container">
+      <div class="page-head" style="padding-bottom:22px;border-bottom:0">
+        <nav class="breadcrumb" aria-label="面包屑" style="margin-bottom:0">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span>
+          <a href="#required" data-nav="required" id="crumbSection">课内必学</a><span class="sep">›</span>
+          <span class="current" id="crumbTitle">木兰辞</span>
+        </nav>
+      </div>
+
+      <div class="detail-layout">
+        <article>
+          <header class="poem-head">
+            <h1 id="detailTitle">木兰辞</h1>
+            <p class="poem-meta" id="detailMeta"></p>
+            <div class="poem-tags" id="detailTags"></div>
+          </header>
+
+          <div class="poem-sheet" id="poemSheet">
+            <div class="sheet-tools">
+              <span id="sheetHintTop">点击任一句，查看对应注释与译文</span>
+              <button class="toggle-note" id="toggleNote" type="button" aria-pressed="true">
+                <span class="switch" aria-hidden="true"></span>
+                注释与译文
+              </button>
+            </div>
+            <ol class="line-list" id="lineList"></ol>
+            <p class="sheet-hint" id="sheetHintBottom">原文与注释逐句对照 · 点击句子可高亮</p>
+          </div>
+
+          <section class="prose-block" id="appreciationBlock">
+            <h2>赏析</h2>
+            <div class="prose" id="detailAppreciation"></div>
+          </section>
+
+          <section class="story-card" id="storyBlock">
+            <div class="story-label">历史故事 · 乐府本事</div>
+            <div id="detailStory"></div>
+          </section>
+
+          <section class="related-block">
+            <h3>相关阅读</h3>
+            <div class="poem-rows" id="relatedRows"></div>
+          </section>
+        </article>
+
+        <aside class="detail-aside" aria-label="学习工具">
+          <div class="tool-card">
+            <h3>本篇进度 <span class="tag" id="asideScopeTag">课内必学</span></h3>
+            <div class="progress-track"><div class="progress-fill" id="detailProgressFill"></div></div>
+            <div class="progress-text">
+              <span>已学 <strong id="detailProgressText">3 / 8 句</strong></span>
+              <span>上次学习：今天</span>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <h3>学习工具</h3>
+            <div class="tool-list">
+              <button class="tool-btn" id="favBtn" type="button">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10Z"/></svg>
+                <span id="favText">加入收藏</span>
+              </button>
+              <button class="tool-btn" id="readAloudBtn" type="button">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 3V7l-4 3H5Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+                <span>朗读全文</span>
+                <span class="tool-hint" id="ttsHint">浏览器朗读</span>
+              </button>
+              <button class="tool-btn" type="button" data-nav="exam">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+                <span>课后练习</span>
+                <span class="tool-hint">5 题</span>
+              </button>
+              <button class="tool-btn" type="button" data-toast="笔记已保存（原型演示）">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                <span>写笔记</span>
+                <span class="tool-hint">3 条</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tool-card">
+            <h3>配套课程</h3>
+            <div class="course-mini-card">
+              <div class="course-cover accent" aria-hidden="true">木</div>
+              <div>
+                <div class="cm-title">《木兰诗》精讲：从乐府本事到叙事结构</div>
+                <div class="cm-meta">王老师 · 视频 · 18:40</div>
+              </div>
+            </div>
+            <button class="text-link" type="button" data-nav="course" style="margin-top:16px">查看课程</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 4：课程中心
+       ============================================================ -->
+  <section class="view" id="view-course" aria-labelledby="courseTitle">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span><span class="current">课程中心</span>
+        </nav>
+        <h1 id="courseTitle">课程中心</h1>
+        <p class="sub">按学段挑选课程：视频精讲、音频赏析与图文讲义，配合诗文逐句学习。</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="course-tabs" role="tablist" aria-label="学段">
+        <button class="stage-tab is-active" role="tab" data-stage="all" aria-selected="true">全部</button>
+        <button class="stage-tab" role="tab" data-stage="小学" aria-selected="false">小学</button>
+        <button class="stage-tab" role="tab" data-stage="初中" aria-selected="false">初中</button>
+        <button class="stage-tab" role="tab" data-stage="高中" aria-selected="false">高中</button>
+      </div>
+      <div class="course-list" id="courseList"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 4.5：教师工作台（T7 工作台模板）
+       ============================================================ -->
+  <section class="view" id="view-teacher" aria-labelledby="teacherTitle">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span><span class="current">教师工作台</span>
+        </nav>
+        <h1 id="teacherTitle">教师工作台</h1>
+        <p class="sub">管理我的课程、查看学习数据、维护关联诗文。正式版仅教师与管理员可见，由 AuthFilter 拦截。</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="console-layout">
+        <aside class="console-menu" aria-label="工作台菜单">
+          <span class="menu-note">教学管理</span>
+          <button type="button" class="is-active">课程管理 <span>5</span></button>
+          <button type="button" data-toast="上传课程表单在正式版提供">上传课程</button>
+          <button type="button" data-toast="学习数据报表在正式版提供">学习数据</button>
+          <button type="button" data-toast="内容维护在正式版提供">内容维护</button>
+          <span class="menu-note">快捷入口</span>
+          <button type="button" data-nav="home">回到前台</button>
+        </aside>
+
+        <div>
+          <div class="kpi-row">
+            <div class="kpi"><div class="k">我的课程</div><div class="v">5<small>门</small></div></div>
+            <div class="kpi"><div class="k">已发布</div><div class="v">3<small>门</small></div></div>
+            <div class="kpi"><div class="k">累计学习</div><div class="v">1,284<small>人次</small></div></div>
+            <div class="kpi"><div class="k">平均完成率</div><div class="v">68<small>%</small></div></div>
+          </div>
+
+          <div class="console-head">
+            <h2>我的课程</h2>
+            <button class="btn btn-primary" type="button" data-toast="上传课程表单在正式版提供">上传课程</button>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr><th>课程</th><th>学段</th><th>状态</th><th>学习人次</th><th>完成率</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="t-title">《木兰诗》精讲：从乐府本事到叙事结构</div><div class="t-meta">视频 · 18:40 · 更新于 3 天前</div></td>
+                <td>初中</td>
+                <td><span class="status pub">已发布</span></td>
+                <td class="t-num">412</td>
+                <td><span class="mini-bar"><i style="width:84%"></i></span><span class="rate">84%</span></td>
+                <td>
+                  <a class="table-action" href="#course" data-nav="course">查看</a>
+                  <button class="table-action muted" type="button" data-toast="下架操作需二次确认（原型演示）">下架</button>
+                </td>
+              </tr>
+              <tr>
+                <td><div class="t-title">《诗经》里的草木与比兴</div><div class="t-meta">视频 · 24:10 · 更新于 1 周前</div></td>
+                <td>高中</td>
+                <td><span class="status pub">已发布</span></td>
+                <td class="t-num">326</td>
+                <td><span class="mini-bar"><i style="width:72%"></i></span><span class="rate">72%</span></td>
+                <td>
+                  <a class="table-action" href="#course" data-nav="course">查看</a>
+                  <button class="table-action muted" type="button" data-toast="下架操作需二次确认（原型演示）">下架</button>
+                </td>
+              </tr>
+              <tr>
+                <td><div class="t-title">汉乐府两讲：陌上桑与孔雀东南飞</div><div class="t-meta">音频 · 15:30 · 更新于 2 周前</div></td>
+                <td>初中</td>
+                <td><span class="status pub">已发布</span></td>
+                <td class="t-num">208</td>
+                <td><span class="mini-bar"><i style="width:61%"></i></span><span class="rate">61%</span></td>
+                <td>
+                  <a class="table-action" href="#course" data-nav="course">查看</a>
+                  <button class="table-action muted" type="button" data-toast="下架操作需二次确认（原型演示）">下架</button>
+                </td>
+              </tr>
+              <tr>
+                <td><div class="t-title">小学必背：长歌行与敕勒歌</div><div class="t-meta">图文 · 8 分钟 · 草稿未发布</div></td>
+                <td>小学</td>
+                <td><span class="status draft">草稿</span></td>
+                <td class="t-num">—</td>
+                <td><span class="rate">—</span></td>
+                <td>
+                  <button class="table-action" type="button" data-toast="编辑课程表单在正式版提供">编辑</button>
+                  <button class="table-action" type="button" data-toast="发布前会校验关联诗文（原型演示）">发布</button>
+                </td>
+              </tr>
+              <tr>
+                <td><div class="t-title">观沧海与龟虽寿：曹操诗里的两种气象</div><div class="t-meta">视频 · 21:05 · 已下架</div></td>
+                <td>初中</td>
+                <td><span class="status off">已下架</span></td>
+                <td class="t-num">98</td>
+                <td><span class="mini-bar"><i style="width:45%"></i></span><span class="rate">45%</span></td>
+                <td>
+                  <button class="table-action" type="button" data-toast="重新上架（原型演示）">重新上架</button>
+                  <button class="table-action muted" type="button" data-toast="删除需二次确认（原型演示）">删除</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 5：练习答题
+       ============================================================ -->
+  <section class="view" id="view-exam" aria-labelledby="examTitle">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span>
+          <a href="#detail" data-nav="detail">木兰辞</a><span class="sep">›</span>
+          <span class="current">课后练习</span>
+        </nav>
+        <h1 id="examTitle">《木兰诗》课后练习</h1>
+        <p class="sub">共 5 题：单选 3 题、填空 1 题、简答 1 题。答完即可交卷，简答题由教师批阅。</p>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="exam-layout">
+        <form id="examForm" class="paper" novalidate>
+          <div class="exam-paper-head">
+            <h2>答题卡</h2>
+            <span class="paper-meta">满分 100 分 · 建议用时 8 分钟</span>
+          </div>
+
+          <!-- Q1 -->
+          <article class="question" data-q="1" data-answer="A">
+            <div class="q-head">
+              <span class="q-no">一</span>
+              <p class="q-stem">《木兰诗》选自下列哪一部乐府诗集？</p>
+              <span class="q-type">单选</span>
+            </div>
+            <div class="options">
+              <label class="option"><input type="radio" name="q1" value="A"><span class="letter">A</span>宋代郭茂倩编《乐府诗集》</label>
+              <label class="option"><input type="radio" name="q1" value="B"><span class="letter">B</span>南朝徐陵编《玉台新咏》</label>
+              <label class="option"><input type="radio" name="q1" value="C"><span class="letter">C</span>萧统编《文选》</label>
+              <label class="option"><input type="radio" name="q1" value="D"><span class="letter">D</span>沈德潜编《古诗源》</label>
+            </div>
+            <div class="analysis"><b>解析</b>《木兰诗》最早见于南朝陈代释智匠《古今乐录》，后收入宋代郭茂倩《乐府诗集》卷二十五，属「横吹曲辞 · 梁鼓角横吹曲」。</div>
+          </article>
+
+          <!-- Q2 -->
+          <article class="question" data-q="2" data-answer="B">
+            <div class="q-head">
+              <span class="q-no">二</span>
+              <p class="q-stem">「愿为市鞍马，从此替爷征」中「市」的意思是：</p>
+              <span class="q-type">单选</span>
+            </div>
+            <div class="options">
+              <label class="option"><input type="radio" name="q2" value="A"><span class="letter">A</span>城市</label>
+              <label class="option"><input type="radio" name="q2" value="B"><span class="letter">B</span>买</label>
+              <label class="option"><input type="radio" name="q2" value="C"><span class="letter">C</span>市场</label>
+              <label class="option"><input type="radio" name="q2" value="D"><span class="letter">D</span>交换</label>
+            </div>
+            <div class="analysis"><b>解析</b>「市」在此作动词，意为「买」。「市鞍马」即购买鞍具与马匹。</div>
+          </article>
+
+          <!-- Q3 -->
+          <article class="question" data-q="3" data-answer="B">
+            <div class="q-head">
+              <span class="q-no">三</span>
+              <p class="q-stem">「军书十二卷，卷卷有爷名」中的「十二」应如何理解？</p>
+              <span class="q-type">单选</span>
+            </div>
+            <div class="options">
+              <label class="option"><input type="radio" name="q3" value="A"><span class="letter">A</span>确指十二卷军书</label>
+              <label class="option"><input type="radio" name="q3" value="B"><span class="letter">B</span>表示多数，虚指</label>
+              <label class="option"><input type="radio" name="q3" value="C"><span class="letter">C</span>指十二个时辰</label>
+              <label class="option"><input type="radio" name="q3" value="D"><span class="letter">D</span>指十二位将领</label>
+            </div>
+            <div class="analysis"><b>解析</b>古诗文中「十二」「三」「九」等常用来表示多数，并非实指，这里强调征兵文书之多、每卷都有父亲的名字。</div>
+          </article>
+
+          <!-- Q4 -->
+          <article class="question" data-q="4" data-answer="关山度若飞">
+            <div class="q-head">
+              <span class="q-no">四</span>
+              <p class="q-stem">补写名句：万里赴戎机，________。</p>
+              <span class="q-type">填空</span>
+            </div>
+            <input class="answer-input" type="text" name="q4" placeholder="请填写下一句" autocomplete="off" aria-label="第四题答案">
+            <div class="analysis"><b>解析</b>原句为「万里赴戎机，关山度若飞」，写木兰奔赴战场、跨越关山的速度之快。</div>
+          </article>
+
+          <!-- Q5 -->
+          <article class="question" data-q="5" data-answer="essay">
+            <div class="q-head">
+              <span class="q-no">五</span>
+              <p class="q-stem">诗中哪些细节表现了木兰的女儿情态？请举出两处，并作简要说明。</p>
+              <span class="q-type">简答</span>
+            </div>
+            <textarea class="essay-input" name="q5" placeholder="写下你的理解，不少于 40 字" aria-label="第五题答案"></textarea>
+            <div class="analysis"><b>参考答案</b>「当窗理云鬓，对镜帖花黄」写她恢复女儿装束的欣喜；「脱我战时袍，著我旧时裳」以一连串动作写归家后的轻松；「出门看火伴，火伴皆惊忙」从同伴反应侧面烘托其女儿身份。</div>
+          </article>
+
+          <div class="exam-result" id="examResult" hidden>
+            <h3>已交卷</h3>
+            <p><span class="score" id="scoreNum">0</span>分（客观题）+ 简答题已提交，待教师批阅。</p>
+            <p id="examSummary"></p>
+          </div>
+
+          <div class="exam-bar">
+            <span class="exam-count">已答 <strong id="answeredCount">0</strong> / 共 <strong>5</strong> 题</span>
+            <button class="btn btn-primary" type="submit" id="submitPaper" disabled>还有 5 题未答</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 6：我的学习
+       ============================================================ -->
+  <section class="view" id="view-mine" aria-labelledby="mineTitle">
+    <div class="page-head">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="#home" data-nav="home">首页</a><span class="sep">›</span><span class="current">我的学习</span>
+        </nav>
+        <h1 id="mineTitle">我的学习</h1>
+        <p class="sub">学习进度、笔记、错题与收藏，一处收拢。</p>
+      </div>
+    </div>
+
+    <div class="container" style="padding-top:30px">
+      <div class="mine-stats">
+        <div class="stat"><div class="num">12<small>篇</small></div><div class="label">已学诗文</div></div>
+        <div class="stat"><div class="num">3.5<small>小时</small></div><div class="label">累计学习</div></div>
+        <div class="stat"><div class="num">4<small>题</small></div><div class="label">错题待订正</div></div>
+        <div class="stat"><div class="num">8<small>篇</small></div><div class="label">我的收藏</div></div>
+      </div>
+
+      <div class="mine-tabs" role="tablist" aria-label="学习记录">
+        <button class="mine-tab is-active" role="tab" data-panel="progress" aria-selected="true">学习进度</button>
+        <button class="mine-tab" role="tab" data-panel="notes" aria-selected="false">我的笔记</button>
+        <button class="mine-tab" role="tab" data-panel="wrong" aria-selected="false">错题本</button>
+        <button class="mine-tab" role="tab" data-panel="fav" aria-selected="false">我的收藏</button>
+      </div>
+
+      <div class="mine-panel is-active" id="panel-progress">
+        <div class="study-row">
+          <div><div class="sr-title">木兰辞</div><div class="sr-meta">北朝乐府 · 初中 · 上次学习 2 小时前</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:37.5%"></i></div><div class="bar-label">37.5%</div></div>
+          <button class="resume" type="button" data-poem="mulan">继续学习</button>
+        </div>
+        <div class="study-row">
+          <div><div class="sr-title">关雎</div><div class="sr-meta">《诗经 · 周南》 · 初中 · 上次学习 昨天</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:100%"></i></div><div class="bar-label">100%</div></div>
+          <button class="resume" type="button" data-poem="guanju">再读一遍</button>
+        </div>
+        <div class="study-row">
+          <div><div class="sr-title">《诗经》里的草木与比兴</div><div class="sr-meta">课程 · 高中 · 上次学习 3 天前</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:62%"></i></div><div class="bar-label">62%</div></div>
+          <button class="resume" type="button" data-nav="course">继续观看</button>
+        </div>
+        <div class="study-row">
+          <div><div class="sr-title">敕勒歌</div><div class="sr-meta">北朝乐府 · 小学 · 上次学习 上周</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:80%"></i></div><div class="bar-label">80%</div></div>
+          <button class="resume" type="button" data-poem="chile">继续学习</button>
+        </div>
+      </div>
+
+      <div class="mine-panel" id="panel-notes">
+        <div class="note-row">
+          <div class="n-quote">天苍苍，野茫茫，风吹草低见牛羊。</div>
+          <div class="n-body">「见」读 xiàn，是「显现」的意思。三字句把草原的辽阔拉到眼前，再用一个「低」字让牛羊从草浪里浮出来。</div>
+          <div class="n-meta">《敕勒歌》 · 2 天前 · 仅自己可见</div>
+        </div>
+        <div class="note-row">
+          <div class="n-quote">关关雎鸠，在河之洲。</div>
+          <div class="n-body">「关关」是鸟鸣声，叠字拟声。《诗经》的起兴往往从眼前的自然景物写起，再转到人情。</div>
+          <div class="n-meta">《关雎》 · 昨天 · 已公开</div>
+        </div>
+        <div class="note-row">
+          <div class="n-quote">少壮不努力，老大徒伤悲。</div>
+          <div class="n-body">「徒」是「白白地」。整首诗从园中葵叶上的露珠写到江河东流，最后才落到劝学，层层递进。</div>
+          <div class="n-meta">《长歌行》 · 3 天前 · 仅自己可见</div>
+        </div>
+      </div>
+
+      <div class="mine-panel" id="panel-wrong">
+        <div class="study-row">
+          <div><div class="sr-title">「军书十二卷」的「十二」如何理解？</div><div class="sr-meta">《木兰诗》 · 单选 · 错答 2 次</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:100%;background:var(--teal)"></i></div><div class="bar-label">考点：炼字</div></div>
+          <button class="resume" type="button" data-nav="exam">重做</button>
+        </div>
+        <div class="study-row">
+          <div><div class="sr-title">「愿为市鞍马」中「市」的词义</div><div class="sr-meta">《木兰诗》 · 单选 · 错答 1 次</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:100%;background:var(--teal)"></i></div><div class="bar-label">考点：词类活用</div></div>
+          <button class="resume" type="button" data-nav="exam">重做</button>
+        </div>
+        <div class="study-row">
+          <div><div class="sr-title">「蒹葭苍苍」的「苍苍」形容什么？</div><div class="sr-meta">《蒹葭》 · 填空 · 错答 1 次</div></div>
+          <div class="bar-wrap"><div class="bar"><i style="width:100%;background:var(--teal)"></i></div><div class="bar-label">考点：意象</div></div>
+          <button class="resume" type="button" data-poem="jianjia">看原诗</button>
+        </div>
+      </div>
+
+      <div class="mine-panel" id="panel-fav">
+        <div class="poem-rows library">
+          <div class="poem-row" data-poem="mulan"><span class="scope-mark">课</span><div class="row-body"><div class="row-title"><strong>木兰辞</strong><span class="meta">佚名 · 南北朝 · 乐府</span></div><div class="row-line">唧唧复唧唧，木兰当户织。</div></div><span class="row-arrow">精读 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></div>
+          <div class="poem-row" data-poem="guanju"><span class="scope-mark">课</span><div class="row-body"><div class="row-title"><strong>关雎</strong><span class="meta">佚名 · 先秦 · 诗经</span></div><div class="row-line">关关雎鸠，在河之洲。窈窕淑女，君子好逑。</div></div><span class="row-arrow">精读 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></div>
+          <div class="poem-row" data-poem="lisao"><span class="scope-mark extend">拓</span><div class="row-body"><div class="row-title"><strong>离骚（节选）</strong><span class="meta">屈原 · 先秦 · 楚辞</span></div><div class="row-line">路漫漫其修远兮，吾将上下而求索。</div></div><span class="row-arrow">精读 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       视图 7：登录 / 注册
+       ============================================================ -->
+  <section class="view" id="view-auth" aria-labelledby="authTitle">
+    <div class="container">
+      <div class="auth-layout">
+        <div class="auth-quote">
+          <div class="quote-wrap">
+            <div class="vquote">书读百遍，<br>其义自见。</div>
+            <div class="vsource">《三国志 · 魏志 · 王肃传》注引</div>
+          </div>
+          <span class="seal" aria-hidden="true">詩</span>
+        </div>
+
+        <div class="auth-form-wrap">
+          <div class="auth-switch" role="tablist" aria-label="登录或注册">
+            <button type="button" class="is-active" role="tab" data-auth="login" aria-selected="true" id="authTitle">登录</button>
+            <button type="button" role="tab" data-auth="register" aria-selected="false">注册</button>
+          </div>
+
+          <!-- 登录 -->
+          <form class="auth-panel is-active" id="authLogin">
+            <div class="field">
+              <label for="loginUser">用户名</label>
+              <input type="text" id="loginUser" name="username" placeholder="4–20 位字母、数字或下划线" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="loginPass">密码</label>
+              <input type="password" id="loginPass" name="password" placeholder="请输入密码" autocomplete="current-password">
+            </div>
+            <button class="btn btn-primary auth-submit" type="submit">登 录</button>
+            <p class="auth-alt">还没有账号？<button type="button" data-auth-jump="register">现在注册</button></p>
+            <div class="auth-demo-note">原型提示：真实项目登录走 <code>POST /user?method=login</code>，成功后写 Session 并跳回原页面；登录失败统一提示「用户名或密码错误」。</div>
+          </form>
+
+          <!-- 注册：覆盖七类表单组件 -->
+          <form class="auth-panel" id="authRegister">
+            <div class="field">
+              <label for="regUser">用户名</label>
+              <input type="text" id="regUser" name="username" placeholder="4–20 位字母、数字或下划线">
+              <div class="hint">注册一律为学生身份，教师账号由管理员在后台授予。</div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="regPass">密码</label>
+                <input type="password" id="regPass" name="password" placeholder="至少 8 位，含字母与数字">
+              </div>
+              <div class="field">
+                <label for="regPass2">确认密码</label>
+                <input type="password" id="regPass2" name="confirmPassword" placeholder="再次输入密码">
+              </div>
+            </div>
+            <div class="field">
+              <label>学段</label>
+              <div class="radio-row">
+                <label><input type="radio" name="stage" value="小学">小学</label>
+                <label><input type="radio" name="stage" value="初中" checked>初中</label>
+                <label><input type="radio" name="stage" value="高中">高中</label>
+                <label><input type="radio" name="stage" value="成人">成人</label>
+              </div>
+            </div>
+            <div class="field">
+              <label>感兴趣的主题（可多选）</label>
+              <div class="check-row">
+                <label><input type="checkbox" name="interest" value="诗经">诗经</label>
+                <label><input type="checkbox" name="interest" value="楚辞">楚辞</label>
+                <label><input type="checkbox" name="interest" value="乐府">乐府</label>
+                <label><input type="checkbox" name="interest" value="南北朝">南北朝</label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="regEdition">教材版本</label>
+              <select id="regEdition" name="textbookEdition">
+                <option value="">请选择</option>
+                <option value="部编版">部编版</option>
+                <option value="人教版">人教版</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="regIntro">学习目标</label>
+              <textarea id="regIntro" name="intro" maxlength="100" placeholder="一句话写下你想在这学期读到什么（不超过 100 字）"></textarea>
+              <div class="hint">0 / 100</div>
+            </div>
+            <div class="field">
+              <label for="regAvatar">头像（选填）</label>
+              <input class="file-input" type="file" id="regAvatar" name="avatar" accept="image/png,image/jpeg">
+              <div class="hint">仅支持 jpg / png，不超过 2 MB；选后可在本地预览。</div>
+            </div>
+            <div class="field">
+              <div class="check-row">
+                <label><input type="checkbox" id="agree">我已阅读并同意《用户协议》与《内容声明》</label>
+              </div>
+            </div>
+            <button class="btn btn-primary auth-submit" type="submit">注 册</button>
+            <p class="auth-alt">已有账号？<button type="button" data-auth-jump="login">直接登录</button></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== 页脚 ==================== -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div class="footer-brand">
+          <span class="seal" aria-hidden="true">詩</span>
+          <strong>诗词讲堂</strong>
+        </div>
+        <p>面向课内必学与课外拓展的古诗文讲解学习网站。收录先秦至南北朝古诗，逐句注释、白话译文、历史本事与配套课程。</p>
+      </div>
+      <div class="footer-col">
+        <h4>浏览</h4>
+        <ul>
+          <li><a href="#library" data-nav="library">诗文库</a></li>
+          <li><a href="#required" data-nav="required">课内必学</a></li>
+          <li><a href="#extend" data-nav="extend">课外拓展</a></li>
+          <li><a href="#course" data-nav="course">课程中心</a></li>
+          <li><a href="#exam" data-nav="exam">课后练习</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>说明</h4>
+        <ul>
+          <li><a href="#home" data-toast="关于页面将在正式版提供">关于本站</a></li>
+          <li><a href="#home" data-toast="帮助中心将在正式版提供">使用帮助</a></li>
+          <li><a href="#teacher" data-nav="teacher">教师工作台</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 诗词讲堂 · 网站设计与开发课程实验</span>
+      <span>内容声明：古诗文原文属公有领域；注释与赏析为教学整理，仅供学习研究</span>
+      <span>在线 <span id="footerOnline">128</span> 人</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../static/js/prototype.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<%@ page pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><c:out value="${pageTitle}"/></title>
+    <meta name="description" content="诗词讲堂：面向课内必学与课外拓展的古诗文逐句讲解学习网站。">
+    <link rel="stylesheet" href="${ctx}/static/css/prototype.css">
+    <link rel="stylesheet" href="${ctx}/static/css/app.css">
+</head>
+<body data-ctx="${ctx}">
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="${ctx}/home" aria-label="诗词讲堂 首页">
+            <span class="seal" aria-hidden="true">詩</span>
+            <span class="brand-text">
+                <strong>诗词讲堂</strong>
+                <em>古诗文讲解学习</em>
+            </span>
+        </a>
+
+        <nav class="main-nav" id="mainNav" aria-label="主导航">
+            <a href="${ctx}/home" class="${activeNav eq 'home' ? 'is-active' : ''}">首页</a>
+            <a href="${ctx}/library" class="${activeNav eq 'library' ? 'is-active' : ''}">诗文库</a>
+            <a href="${ctx}/required" class="${activeNav eq 'required' ? 'is-active' : ''}">课内必学</a>
+            <a href="${ctx}/extend" class="${activeNav eq 'extend' ? 'is-active' : ''}">课外拓展</a>
+            <a href="${ctx}/course" class="${activeNav eq 'course' ? 'is-active' : ''}">课程中心</a>
+            <a href="${ctx}/exam" class="${activeNav eq 'exam' ? 'is-active' : ''}">练习</a>
+            <a href="${ctx}/mine" class="${activeNav eq 'mine' ? 'is-active' : ''}">我的学习</a>
+            <a href="${ctx}/teacher" class="${activeNav eq 'teacher' ? 'is-active' : ''}">教师工作台</a>
+        </nav>
+
+        <div class="header-actions">
+            <span class="online"><i></i>在线 ${empty applicationScope.onlineCount ? 0 : applicationScope.onlineCount}</span>
+            <c:choose>
+                <c:when test="${not empty sessionScope.loginUser}">
+                    <span class="user-chip"><c:out value="${sessionScope.loginUser.displayName}"/></span>
+                    <a class="auth-link" href="${ctx}/logout">退出</a>
+                </c:when>
+                <c:otherwise>
+                    <a class="auth-link" href="${ctx}/login">登录 / 注册</a>
+                </c:otherwise>
+            </c:choose>
+        </div>
+    </div>
+</header>
+
+<c:if test="${not empty sessionScope.flash}">
+    <div class="container">
+        <div class="flash ${sessionScope.flashType}">
+            <c:out value="${sessionScope.flash}"/>
+        </div>
+    </div>
+    <c:remove var="flash" scope="session"/>
+    <c:remove var="flashType" scope="session"/>
+</c:if>
+
+<main id="app">
