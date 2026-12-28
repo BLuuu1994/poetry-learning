@@ -29,19 +29,35 @@ public class ExamServiceImpl implements ExamService {
 
     @Override
     public ExamResult submit(long userId, int poemId, Map<Integer, String> answers) {
+        return submit(userId, poemId, answers, 0, null);
+    }
+
+    @Override
+    public ExamResult submit(long userId, int poemId, Map<Integer, String> answers, int costSeconds, String formToken) {
+        if (answers == null) answers = new java.util.HashMap<>();
         List<Question> questions = questionDao.findByPoem(poemId);
-        String paperNo = "p" + poemId + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        int safeSeconds = Math.min(Math.max(0, costSeconds), 86400);
+        String token = (formToken != null && formToken.matches("^[A-Za-z0-9]{8,64}$"))
+                ? formToken
+                : UUID.randomUUID().toString().replace("-", "");
+        // paper_no 直接绑定一次性 formToken，配合唯一索引 (paper_no, question_id) 做数据库层幂等兜底
+        String paperNo = "f" + token;
         ExamResult result = new ExamResult();
         int objectiveCount = 0;
         int rightCount = 0;
+        List<AnswerRecord> batch = new java.util.ArrayList<>();
+        int qCount = Math.max(1, questions.size());
 
-        for (Question q : questions) {
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
             String ua = answers.get(q.getId());
             if (ua == null) ua = "";
             ua = ua.trim();
+            // 防御超长输入撑爆 user_answer VARCHAR(500) 导致整卷回滚
+            if (ua.length() > 480) ua = ua.substring(0, 480);
             result.getAnswers().put(q.getId(), ua);
 
-            int correct = 0;
+            int correct;
             if ("SINGLE".equals(q.getType())) {
                 objectiveCount++;
                 correct = q.getAnswer() != null && q.getAnswer().equals(ua) ? 1 : 0;
@@ -49,8 +65,8 @@ public class ExamServiceImpl implements ExamService {
                 objectiveCount++;
                 correct = !normalize(ua).isEmpty() && normalize(ua).equals(normalize(q.getAnswer())) ? 1 : 0;
             } else {
-                // ESSAY：仅记录，不自动判分，由教师批阅
-                correct = 0;
+                // ESSAY：-1 表示待教师批阅；不进入错题本（is_correct=0 且 q.type<>'ESSAY' 双重过滤），不计入客观分
+                correct = -1;
             }
 
             if (correct == 1) {
@@ -66,13 +82,29 @@ public class ExamServiceImpl implements ExamService {
             r.setPaperNo(paperNo);
             r.setUserAnswer(ua);
             r.setIsCorrect(correct);
-            r.setCostSeconds(0);
-            answerDao.insert(r);
+            // 整卷用时记录在批次首条记录，按批次 SUM 汇总即真实用时，避免逐题重复累加虚增
+            r.setCostSeconds(i == 0 ? safeSeconds : 0);
+            batch.add(r);
+        }
+
+        // 单事务批量写入；唯一键冲突说明同一试卷已被并发或重放提交入库
+        try {
+            answerDao.insertBatch(batch);
+        } catch (RuntimeException e) {
+            Throwable cur = e;
+            while (cur != null) {
+                if (cur instanceof java.sql.SQLIntegrityConstraintViolationException
+                        || (cur instanceof java.sql.SQLException && "23000".equals(((java.sql.SQLException) cur).getSQLState()))) {
+                    throw new com.gsw.service.DuplicateSubmitException("该试卷已提交，请勿重复交卷");
+                }
+                cur = cur.getCause();
+            }
+            throw e;
         }
 
         result.setObjectiveCount(objectiveCount);
         result.setRightCount(rightCount);
-        // 客观题占 80 分（原型约定），简答题 20 分由教师批阅
+        // 客观题满分 80 分，简答题 20 分由教师线下/后台批阅，不计入当前客观得分
         int score = objectiveCount > 0 ? (int) Math.round(rightCount * 80.0 / objectiveCount) : 0;
         result.setScore(score);
         return result;

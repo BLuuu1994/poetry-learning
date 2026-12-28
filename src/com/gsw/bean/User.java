@@ -10,6 +10,8 @@ public class User {
     private String nickname;
     private String role;
     private String stage;
+    private String textbookEdition;
+    private String studyGoal;
     private String email;
     private String avatarPath;
     private int status;
@@ -30,6 +32,10 @@ public class User {
     public void setRole(String role) { this.role = role; }
     public String getStage() { return stage; }
     public void setStage(String stage) { this.stage = stage; }
+    public String getTextbookEdition() { return textbookEdition; }
+    public void setTextbookEdition(String textbookEdition) { this.textbookEdition = textbookEdition; }
+    public String getStudyGoal() { return studyGoal; }
+    public void setStudyGoal(String studyGoal) { this.studyGoal = studyGoal; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getAvatarPath() { return avatarPath; }

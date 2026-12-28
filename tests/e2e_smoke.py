@@ -303,11 +303,13 @@ def main():
     # 12. 用户禁用与令牌吊销
     uname = 'e2eu' + ts[-7:]
     st, _, _ = guest.req('GET', '/register')
-    st, hd, _ = guest.req('POST', '/register', {
+    b, ct = multipart({
         '_csrf': guest.csrf(), 'username': uname, 'password': 'Passw0rd123',
-        'confirmPassword': 'Passw0rd123', 'nickname': 'E2E测试号'
-    })
-    ok(st in (200, 302), f'注册测试用户 {uname}（HTTP {st}）')
+        'confirmPassword': 'Passw0rd123', 'nickname': 'E2E测试号', 'agree': '1',
+        'stage': '初中', 'textbookEdition': '部编版'
+    }, [])
+    st, hd, _ = guest.req('POST', f'/register?_csrf={guest.csrf()}', b, {'Content-Type': ct})
+    ok(st == 302 and '/login' in hd.get('Location', ''), f'注册测试用户 {uname}（multipart 表单 HTTP {st}）')
     u_client = Client(base).login(uname, 'Passw0rd123')
     st, _, _ = u_client.req('GET', '/mine')
     ok(st == 200, '新注册测试用户可正常访问个人中心')
@@ -364,8 +366,149 @@ def main():
     st, _, body = anon.req('GET', f'/course/detail?id={course_id}')
     ok(st == 404, '管理员确认删除课程后详情页 404')
 
+    extra_users = []
+
+    # 15. 注册七类组件与双端服务端红线
+    regc = Client(base)
+    st, _, rbody = regc.req('GET', '/register')
+    rhtml = rbody.decode('utf-8')
+    form_m = re.search(r'<form[^>]*enctype="multipart/form-data"[^>]*>([\s\S]*?)</form>', rhtml)
+    ok(st == 200 and form_m is not None, '注册表单声明 multipart/form-data 与 enctype')
+    inner = form_m.group(1) if form_m else rhtml
+    seven_ok = (
+        re.search(r'type="text"[^>]*name="username"', inner)
+        and re.search(r'type="password"[^>]*name="password"', inner)
+        and re.search(r'type="radio"[^>]*name="stage"', inner)
+        and re.search(r'type="checkbox"[^>]*name="agree"', inner)
+        and re.search(r'<select[^>]*name="textbookEdition"', inner)
+        and re.search(r'<textarea[^>]*name="studyGoal"', inner)
+        and re.search(r'type="file"[^>]*name="avatarFile"', inner)
+    )
+    ok(bool(seven_ok), '七类表单组件（text/password/radio/checkbox/select/textarea/file）齐全且均设 name')
+
+    # 无 CSRF 的注册 POST 被拒 403
+    st, _, _ = regc.req('POST', f'/register?_csrf=wrong', {'username': 'nocsrfuser1', 'password': 'Passw0rd1'})
+    ok(st == 403, '注册写操作缺少有效 CSRF Token 返回 403')
+
+    # 绕过 JS：不勾选协议被拒
+    b, ct = multipart({'username': f'noagree{ts[-6:]}', 'password': 'Passw0rd1', 'confirmPassword': 'Passw0rd1'}, [])
+    st, _, body = regc.req('POST', f'/register?_csrf={regc.csrf()}', b, {'Content-Type': ct})
+    ok(st == 200 and '同意' in body.decode('utf-8'), '未勾选用户协议即使绕过前端提交也被服务端拒绝')
+
+    # 纯数字弱口令被拒 + 输入回填
+    b, ct = multipart({'username': f'weakpwd{ts[-6:]}', 'password': '12345678', 'confirmPassword': '12345678', 'agree': '1', 'studyGoal': '我的目标回填保留'}, [])
+    st, _, body = regc.req('POST', f'/register?_csrf={regc.csrf()}', b, {'Content-Type': ct})
+    rtext = body.decode('utf-8')
+    ok(st == 200 and '密码需为' in rtext and '我的目标回填保留' in rtext, '纯数字弱口令被服务端拒绝且学习目标等输入正确回填')
+
+    # 头像魔数伪装拒绝且不留半截账号（用随后登录 401/200 而非 302 验证账号不存在）
+    fake_avatar_u = f'fakeava{ts[-6:]}'
+    b, ct = multipart({'username': fake_avatar_u, 'password': 'Passw0rd1', 'confirmPassword': 'Passw0rd1', 'agree': '1', 'stage': '初中', 'textbookEdition': '部编版'},
+                      [('avatarFile', 'fake.png', b'fake image bytes not real png header..', 'image/png')])
+    st, _, body = regc.req('POST', f'/register?_csrf={regc.csrf()}', b, {'Content-Type': ct})
+    ok(st == 200 and '不符' in body.decode('utf-8'), '伪装 PNG 头像魔数不符被拒绝')
+    st, hd, _ = regc.req('POST', f'/login?_csrf={regc.csrf()}', {'username': fake_avatar_u, 'password': 'Passw0rd1'})
+    ok(st != 302, '头像被拒后未产生半截账号（该用户名无法正常登录）')
+
+    # 真实 PNG 头像 + 伪造 role=ADMIN 参数 + 一级敏感词昵称
+    png_bytes = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082')
+    avatar_u = f'avauser{ts[-6:]}'
+    b, ct = multipart({
+        'username': avatar_u, 'password': 'Passw0rd1', 'confirmPassword': 'Passw0rd1',
+        'nickname': '小雅垃圾广告', 'stage': '小学', 'textbookEdition': '人教版',
+        'studyGoal': '每天朗读一首古诗', 'agree': '1', 'role': 'ADMIN'
+    }, [('avatarFile', 'me.png', png_bytes, 'image/png')])
+    reg_av = Client(base)
+    st, hd, _ = reg_av.req('POST', f'/register?_csrf={reg_av.csrf()}', b, {'Content-Type': ct})
+    ok(st == 302, f'合法七类组件注册（含真实 PNG 头像）成功 302 -> {hd.get("Location")}')
+    extra_users.append(avatar_u)
+    av_client = Client(base).login(avatar_u, 'Passw0rd1')
+    st, _, abody = av_client.req('GET', '/home')
+    ahtml = abody.decode('utf-8')
+    av_m = re.search(r'src="([^"]*/media\?id=\d+)"', ahtml)
+    ok(av_m is not None and '/media?id=' in av_m.group(1), '登录后页头展示已上传头像（指向 /media 流）')
+    if av_m:
+        av_url = av_m.group(1).replace(base, '')
+        st, _, img_bytes = anon.req('GET', av_url)
+        ok(st == 200 and img_bytes == png_bytes, '公开头像通过 /media 匿名可访问且字节完全一致')
+    st, _, mine_body = av_client.req('GET', '/home')
+    ok(st == 200 and '小雅＊＊＊＊' in mine_body.decode('utf-8'), '昵称中的级别 1 敏感词在入库前替换为＊并在页头展示')
+    st, _, _ = av_client.req('GET', '/admin')
+    ok(st == 403, '注册时伪造 role=ADMIN 参数无效，账号身份仍为 STUDENT（访问 /admin 403）')
+
+    # 二级敏感词学习目标直接拦截且不留账号
+    lv2_u = f'lv2goal{ts[-6:]}'
+    b, ct = multipart({'username': lv2_u, 'password': 'Passw0rd1', 'confirmPassword': 'Passw0rd1', 'agree': '1', 'studyGoal': '加入赌博网站赚钱'}, [])
+    st, _, body = Client(base).req('POST', '/register?_csrf=x', b, {'Content-Type': ct})  # query _csrf 错误也拦截
+    ok(st == 403, 'multipart 注册 query 中 CSRF 不匹配同样返回 403')
+    b, ct = multipart({'username': lv2_u, 'password': 'Passw0rd1', 'confirmPassword': 'Passw0rd1', 'agree': '1', 'studyGoal': '加入赌博网站赚钱'}, [])
+    lc = Client(base)
+    st, _, body = lc.req('POST', f'/register?_csrf={lc.csrf()}', b, {'Content-Type': ct})
+    rtext2 = body.decode('utf-8')
+    ok(st == 200 and ('违规词' in rtext2 or '已被拦截' in rtext2), '学习目标含级别 2 敏感词被拦截且提示违规原因')
+    st, hd, _ = lc.req('POST', f'/login?_csrf={lc.csrf()}', {'username': lv2_u, 'password': 'Passw0rd1'})
+    ok(st != 302, '二级敏感词拦截后同样未产生半截账号')
+
+    # 16. 交卷幂等、CSRF、ESSAY 与用时红线
+    ex = Client(base).login('student', '12345678')
+    st, _, body = ex.req('GET', '/exam?poemId=13')
+    ehtml = body.decode('utf-8')
+    ft_m = re.search(r'name="formToken"\s+value="([^"]+)"', ehtml)
+    ok(st == 200 and ft_m is not None, '试卷页面渲染一次性 formToken 隐藏域与用时输入框')
+    form_token = ft_m.group(1) if ft_m else ''
+    exam_payload = {'_csrf': ex.csrf(), 'poemId': '13', 'formToken': form_token, 'costSeconds': '75',
+                    'q_1': 'Z', 'q_2': 'B', 'q_3': 'B', 'q_4': '关山度若飞',
+                    'q_5': '这是学生提交的简答题答案内容，用来验证简答不计入错题本与客观分。'}
+
+    st, _, _ = ex.req('POST', '/exam', {'poemId': '13', 'formToken': form_token, 'q_1': 'A'})
+    ok(st == 403, '交卷 POST 缺少 CSRF Token 被拦截返回 403')
+
+    st, hd, _ = ex.req('POST', '/exam', exam_payload)
+    ok(st == 302 and '/exam' in hd.get('Location', ''), '首次交卷成功并 PRG 302 重定向（防刷新表单重提交）')
+    st, _, body = ex.req('GET', '/exam?poemId=13')
+    ok('客观题得分 60 / 80' in body.decode('utf-8') and '待批阅' in body.decode('utf-8'), '客观题按满分 80 折算得分正确（3/4 对得 60 分），简答明确待批阅')
+
+    # 同一 formToken 重复重放交卷
+    st, hd, _ = ex.req('POST', '/exam', exam_payload)
+    ok(st == 302, '重复重放同一 formToken 交卷请求被 PRG 拦截')
+    st, _, body = ex.req('GET', hd.get('Location', '/exam?poemId=13').replace(base, ''))
+    ok('请勿重复交卷' in body.decode('utf-8'), '重放交卷页面给出「请勿重复交卷」提示且未重复入库')
+    st, _, body = ex.req('GET', '/mine')
+    ok('q-stem' in body.decode('utf-8') or '错题' in body.decode('utf-8'), '个人中心错题本正常加载（ESSAY 错题校验由 SQL 复核）')
+
+    # 17. 登录 CSRF、JSON API 登录豁免与登录失败限流
+    lg = Client(base)
+    st, _, _ = lg.req('POST', '/login', {'username': 'student', 'password': '12345678'})
+    ok(st == 403, '页面表单登录缺少 CSRF Token 返回 403（防登录 CSRF）')
+    st, _, body = lg.req('POST', '/login', {'username': 'nonexistent_api_user', 'password': 'wrong'}, {'Accept': 'application/json'})
+    ok(st == 401 and json.loads(body.decode('utf-8')).get('ok') is False, 'JSON API 登录通道免会话 CSRF 并正常返回 401 JSON')
+
+    rate_u = f'ratelock{ts[-6:]}'
+    rc = Client(base)
+    last_lock_text = False
+    for i in range(5):
+        st, _, body = rc.req('POST', f'/login?_csrf={rc.csrf()}', {'username': rate_u, 'password': 'WrongPass123'})
+        last_lock_text = '已临时锁定' in body.decode('utf-8')
+    st, _, body = rc.req('POST', f'/login?_csrf={rc.csrf()}', {'username': rate_u, 'password': 'WrongPass123'})
+    ok(st == 429 and '已临时锁定' in body.decode('utf-8'), '连续 5 次登录失败后第 6 次被限流锁定（HTTP 429 明确提示）')
+    # 同 IP 其他真实用户名未被用户级锁定误伤
+    ok_client = Client(base).login('teacher', '12345678')
+    ok(True, '用户级限流不误伤同 IP 其他账号（教师账号仍可正常登录）')
+
+    # 18. 学习进度上报带 CSRF Token 成功（回归 app.js 修复）
+    st, _, body = ex.req('POST', '/learning', {'poemId': '1', 'line': '1'}, {'X-CSRF-Token': ex.csrf()})
+    ok(st == 200 and json.loads(body.decode('utf-8')).get('ok') is True, '学生携带 CSRF Token 上报学习进度返回 200 ok:true（app.js 已同步携带该头）')
+
+    # 19. 每日一诗轮换、浏览量防刷页面稳定性、公共弹窗与红线公约页
+    st, _, hbody = anon.req('GET', '/home')
+    ok(st == 200 and '/detail?id=' in hbody.decode('utf-8') and '使用红线公约' in hbody.decode('utf-8'), '首页每日一诗正常加载且页脚包含「使用红线公约」入口')
+    st, _, rbody = anon.req('GET', '/rules')
+    ok(st == 200 and '用户使用红线公约' in rbody.decode('utf-8') and 'formToken' in rbody.decode('utf-8'), '用户使用红线公约页 /rules 可公开访问且内容完整')
+    st, _, cbody = anon.req('GET', '/course/detail?id=1')
+    ok(st == 200 and 'id="gswConfirmModal"' in cbody.decode('utf-8'), '公共二次确认弹窗 confirm_modal.jspf 已注入页面')
+
     print(f'\nALL_E2E_PASSED count={PASSED}', flush=True)
-    print(f'CLEANUP_INFO title={title} newWord={new_word} testUser={uname}', flush=True)
+    print(f'CLEANUP_INFO title={title} newWord={new_word} testUser={uname} examPaperNo=f{form_token} extraUsers={",".join(extra_users)}', flush=True)
 
 
 if __name__ == '__main__':

@@ -20,6 +20,16 @@ public class UserDaoImpl implements UserDao {
         u.setNickname(rs.getString("nickname"));
         u.setRole(rs.getString("role"));
         u.setStage(rs.getString("stage"));
+        try {
+            u.setTextbookEdition(rs.getString("textbook_edition"));
+        } catch (SQLException ignored) {
+            // 兼容尚未执行 04 迁移的环境
+        }
+        try {
+            u.setStudyGoal(rs.getString("study_goal"));
+        } catch (SQLException ignored) {
+            // 同上
+        }
         u.setEmail(rs.getString("email"));
         u.setAvatarPath(rs.getString("avatar_path"));
         u.setStatus(rs.getInt("status"));
@@ -68,7 +78,7 @@ public class UserDaoImpl implements UserDao {
 
     @Override
     public long insert(User user) {
-        String sql = "INSERT INTO sys_user (username, password_hash, salt, nickname, role, stage, email, status) VALUES (?,?,?,?,?,?,?,1)";
+        String sql = "INSERT INTO sys_user (username, password_hash, salt, nickname, role, stage, email, textbook_edition, study_goal, status) VALUES (?,?,?,?,?,?,?,?,?,1)";
         Connection conn = null;
         PreparedStatement ps = null;
         ResultSet rs = null;
@@ -82,6 +92,8 @@ public class UserDaoImpl implements UserDao {
             ps.setString(5, user.getRole());
             ps.setString(6, user.getStage());
             ps.setString(7, user.getEmail());
+            ps.setString(8, user.getTextbookEdition());
+            ps.setString(9, user.getStudyGoal());
             ps.executeUpdate();
             rs = ps.getGeneratedKeys();
             if (rs.next()) {
@@ -94,6 +106,24 @@ public class UserDaoImpl implements UserDao {
             throw new RuntimeException("新增用户失败", e);
         } finally {
             DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public void updateAvatar(long id, String avatarPath) {
+        String sql = "UPDATE sys_user SET avatar_path = ? WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setString(1, avatarPath);
+            ps.setLong(2, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新用户头像失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
         }
     }
 

@@ -38,6 +38,9 @@
             <span class="online"><i></i>在线 ${empty applicationScope.onlineCount ? 0 : applicationScope.onlineCount}</span>
             <c:choose>
                 <c:when test="${not empty sessionScope.loginUser}">
+                    <c:if test="${not empty sessionScope.loginUser.avatarPath}">
+                        <img src="${ctx}${sessionScope.loginUser.avatarPath}" alt="用户头像" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid #e5e0d8;vertical-align:middle"/>
+                    </c:if>
                     <span class="user-chip"><c:out value="${sessionScope.loginUser.displayName}"/></span>
                     <a class="auth-link" href="${ctx}/logout">退出</a>
                 </c:when>

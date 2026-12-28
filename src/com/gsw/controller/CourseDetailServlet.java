@@ -40,15 +40,8 @@ public class CourseDetailServlet extends HttpServlet {
         }
         boolean preview = !course.isPubliclyVisible();
         if (!preview) {
-            @SuppressWarnings("unchecked")
-            java.util.Set<Integer> viewed = session != null ? (java.util.Set<Integer>) session.getAttribute("viewedCourseIds") : null;
-            if (viewed == null) {
-                viewed = new java.util.HashSet<>();
-                if (session != null) session.setAttribute("viewedCourseIds", viewed);
-            }
-            if (!viewed.contains(id)) {
+            if (WebUtil.firstViewInSession(session, "viewedCourseIds", id)) {
                 courseService.incrementView(id);
-                viewed.add(id);
             }
         }
         List<Poem> poems = poemService.findByCourse(id);

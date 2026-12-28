@@ -32,6 +32,8 @@
                 <form id="examForm" action="${ctx}/exam" method="post" novalidate data-submitted="${not empty examResult}">
                             <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <input type="hidden" name="poemId" value="${poem.id}">
+                    <input type="hidden" name="formToken" value="${formToken}">
+                    <input type="hidden" name="costSeconds" id="costSeconds" value="0">
 
                     <c:if test="${not empty examResult}">
                         <div class="exam-result" style="margin-top:0;margin-bottom:24px">
@@ -43,7 +45,7 @@
 
                     <div class="exam-paper-head">
                         <h2>答题卡</h2>
-                        <span class="paper-meta">客观题每题 20 分 · 简答题 20 分</span>
+                        <span class="paper-meta">客观题满分 80 分 · 简答题 20 分（待批阅，不进错题本）</span>
                     </div>
 
                     <c:forEach var="q" items="${questions}" varStatus="st">
@@ -70,7 +72,7 @@
                                     <input class="answer-input" type="text" name="q_${q.id}" placeholder="请填写下一句" autocomplete="off" aria-label="第 ${st.index + 1} 题答案">
                                 </c:when>
                                 <c:otherwise>
-                                    <textarea class="essay-input" name="q_${q.id}" placeholder="写下你的理解，不少于 40 字" aria-label="第 ${st.index + 1} 题答案"></textarea>
+                                    <textarea class="essay-input" name="q_${q.id}" maxlength="480" placeholder="写下你的理解，建议 40–480 字" aria-label="第 ${st.index + 1} 题答案"></textarea>
                                 </c:otherwise>
                             </c:choose>
 

@@ -80,6 +80,7 @@ public class AttachmentService {
     public boolean canView(Attachment att, User viewer) {
         if (att == null) return false;
         if (viewer != null && (viewer.getId() == att.getOwnerId() || "ADMIN".equals(viewer.getRole()))) return true;
+        if ("AVATAR".equals(att.getBizType())) return true; // 用户头像公开可见（上传时已做图片白名单与魔数校验）
         Long bizId = att.getBizId();
         if (bizId == null) return false; // 尚未绑定课程的孤儿附件仅上传者与管理员可见
         String bt = att.getBizType();

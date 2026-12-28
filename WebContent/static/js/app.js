@@ -40,9 +40,12 @@
       var body = new URLSearchParams();
       body.append('poemId', poemId);
       body.append('line', idx);
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var headers = { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' };
+      if (csrfMeta && csrfMeta.content) headers['X-CSRF-Token'] = csrfMeta.content;
       fetch(ctx + '/learning', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        headers: headers,
         body: body.toString()
       }).then(function (r) { return r.json(); }).then(function (data) {
         if (data && data.ok) {
@@ -140,6 +143,29 @@
     form.addEventListener('change', update);
     form.addEventListener('input', update);
     update();
+
+    // 交卷用时统计与双击防重（服务端另有一次性 formToken 与唯一索引兜底）
+    var startAt = Date.now();
+    var costInput = document.getElementById('costSeconds');
+    if (costInput && !submitted) {
+      setInterval(function () {
+        costInput.value = String(Math.min(86400, Math.floor((Date.now() - startAt) / 1000)));
+      }, 1000);
+    }
+    form.addEventListener('submit', function (e) {
+      var currentLeft = questions.length - answeredCount();
+      if (!submitted && currentLeft > 0) {
+        e.preventDefault();
+        toast('还有 ' + currentLeft + ' 题未答，答完再交卷');
+        return;
+      }
+      if (form.getAttribute('data-submitting') === '1') {
+        e.preventDefault();
+        return;
+      }
+      form.setAttribute('data-submitting', '1');
+      if (btn) btn.disabled = true;
+    });
   }
 
   /* ---------- 我的学习：标签切换 ---------- */

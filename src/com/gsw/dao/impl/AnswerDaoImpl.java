@@ -12,23 +12,45 @@ import java.util.List;
 
 public class AnswerDaoImpl implements AnswerDao {
 
+    private static final String INSERT_SQL =
+            "INSERT INTO answer_record (user_id, question_id, paper_no, user_answer, is_correct, cost_seconds) VALUES (?,?,?,?,?,?)";
+
     @Override
     public void insert(AnswerRecord r) {
-        String sql = "INSERT INTO answer_record (user_id, question_id, paper_no, user_answer, is_correct, cost_seconds) VALUES (?,?,?,?,?,?)";
+        List<AnswerRecord> one = new ArrayList<>();
+        one.add(r);
+        insertBatch(one);
+    }
+
+    @Override
+    public void insertBatch(List<AnswerRecord> records) {
+        if (records == null || records.isEmpty()) return;
         Connection conn = null;
         PreparedStatement ps = null;
         try {
             conn = DbUtil.getConnection();
-            ps = conn.prepareStatement(sql);
-            ps.setLong(1, r.getUserId());
-            ps.setInt(2, r.getQuestionId());
-            ps.setString(3, r.getPaperNo());
-            ps.setString(4, r.getUserAnswer());
-            ps.setInt(5, r.getIsCorrect());
-            ps.setInt(6, r.getCostSeconds());
-            ps.executeUpdate();
+            conn.setAutoCommit(false);
+            ps = conn.prepareStatement(INSERT_SQL);
+            for (AnswerRecord r : records) {
+                ps.setLong(1, r.getUserId());
+                ps.setInt(2, r.getQuestionId());
+                ps.setString(3, r.getPaperNo());
+                ps.setString(4, r.getUserAnswer());
+                ps.setInt(5, r.getIsCorrect());
+                ps.setInt(6, r.getCostSeconds());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+            conn.commit();
+            conn.setAutoCommit(true);
         } catch (SQLException e) {
-            throw new RuntimeException("保存答题记录失败", e);
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignored) {}
+            }
+            throw new RuntimeException("保存答题记录失败（已整体回滚）", e);
         } finally {
             DbUtil.close(conn, ps);
         }

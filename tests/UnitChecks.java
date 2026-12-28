@@ -104,6 +104,47 @@ public class UnitChecks {
         PageBean<String> empty = new PageBean<>(new ArrayList<String>(), 0, 0, 10);
         check(empty.getTotalPages() == 1 && !empty.isHasPrev() && !empty.isHasNext(), "PageBean empty state");
 
+        // Validator 服务端红线校验
+        check("student_01".equals(com.gsw.util.Validator.requireUsername("  student_01 ")), "Validator username ok");
+        check(throwsArg(() -> com.gsw.util.Validator.requireUsername("ab")), "Validator rejects short username");
+        check(throwsArg(() -> com.gsw.util.Validator.requireUsername("坏名1234")), "Validator rejects chinese/illegal username");
+        com.gsw.util.Validator.requirePassword("Passw0rd123", "Passw0rd123");
+        passed++; System.out.println("PASS: Validator password ok");
+        check(throwsArg(() -> com.gsw.util.Validator.requirePassword("12345678", "12345678")), "Validator rejects pure-digit weak password");
+        check(throwsArg(() -> com.gsw.util.Validator.requirePassword("Pass word1", "Pass word1")), "Validator rejects password with space");
+        check(throwsArg(() -> com.gsw.util.Validator.requirePassword("Passw0rd1", "Passw0rd2")), "Validator rejects mismatch confirm");
+        check("a@b.com".equals(com.gsw.util.Validator.normalizeEmail("a@b.com")), "Validator email ok");
+        check(com.gsw.util.Validator.normalizeEmail("  ") == null, "Validator empty email -> null");
+        check(throwsArg(() -> com.gsw.util.Validator.normalizeEmail("not-an-email")), "Validator rejects bad email");
+        check("小学".equals(com.gsw.util.Validator.normalizeStage("小学")), "Validator stage whitelist ok");
+        check(throwsArg(() -> com.gsw.util.Validator.normalizeStage("大学")), "Validator rejects unknown stage");
+        check(throwsArg(() -> com.gsw.util.Validator.normalizeEdition("黑客版")), "Validator rejects forged textbook edition");
+        check(throwsArg(() -> com.gsw.util.Validator.cleanNicknameLength(new String(new char[21]).replace('\0', '长'), "u")), "Validator rejects nickname >20");
+        check(throwsArg(() -> com.gsw.util.Validator.normalizeStudyGoalLength(new String(new char[301]).replace('\0', '学'))), "Validator rejects goal >300");
+        check(throwsArg(() -> com.gsw.util.Validator.requireAgree(false)), "Validator rejects unchecked agreement");
+
+        // LoginRateLimiter 窗口与锁定
+        com.gsw.util.LoginRateLimiter limiter = new com.gsw.util.LoginRateLimiter();
+        long t0 = 1700000000000L;
+        for (int i = 0; i < 4; i++) limiter.onFailure("10.0.0.1", "Alice", t0 + i * 1000);
+        check(limiter.lockRemainingSeconds("10.0.0.1", "alice", t0 + 5000) == 0, "RateLimiter 4 fails not locked yet");
+        limiter.onFailure("10.0.0.1", "ALICE", t0 + 5000);
+        check(limiter.lockRemainingSeconds("10.0.0.1", "alice", t0 + 5000) == 600, "RateLimiter 5th fail locks 600s (case-insensitive)");
+        check(limiter.lockRemainingSeconds("10.0.0.1", "alice", t0 + 6000) == 599, "RateLimiter remaining seconds counts down");
+        check(limiter.lockRemainingSeconds("10.0.0.1", "otheruser", t0 + 6000) == 0, "RateLimiter lock is scoped to username");
+        check(limiter.lockRemainingSeconds("10.0.0.2", "alice", t0 + 6000) == 0, "RateLimiter lock is scoped to IP");
+        check(limiter.lockRemainingSeconds("10.0.0.1", "alice", t0 + 5 * 60_000L + 60 * 1000L + com.gsw.util.LoginRateLimiter.LOCK_MS + 1000) == 0, "RateLimiter unlocks after lock expiry");
+
+        com.gsw.util.LoginRateLimiter limiter2 = new com.gsw.util.LoginRateLimiter();
+        for (int i = 0; i < 4; i++) limiter2.onFailure("10.0.0.3", "bob", t0);
+        limiter2.onSuccess("10.0.0.3", "bob");
+        for (int i = 0; i < 4; i++) limiter2.onFailure("10.0.0.3", "bob", t0 + 1000);
+        check(limiter2.lockRemainingSeconds("10.0.0.3", "bob", t0 + 2000) == 0, "RateLimiter success resets user fail counter");
+
+        com.gsw.util.LoginRateLimiter limiter3 = new com.gsw.util.LoginRateLimiter();
+        for (int i = 0; i < 30; i++) limiter3.onFailure("10.0.0.9", "spray_" + i, t0 + i * 1000);
+        check(limiter3.lockRemainingSeconds("10.0.0.9", "brand_new_user", t0 + 40000) > 0, "RateLimiter IP-level 30 fails blocks username spraying");
+
         System.out.println("ALL_UNIT_CHECKS_PASSED count=" + passed);
     }
 }

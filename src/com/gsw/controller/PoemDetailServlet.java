@@ -39,7 +39,11 @@ public class PoemDetailServlet extends HttpServlet {
             return;
         }
 
-        poemService.incrementView(id);
+        HttpSession currentSession = req.getSession(false);
+        if (WebUtil.firstViewInSession(currentSession, "viewedPoemIds", id)) {
+            poemService.incrementView(id);
+            poem.setViewCount(poem.getViewCount() + 1);
+        }
         List<PoemLine> lines = poemService.lines(id);
         List<String> tags = poemService.tags(id);
         List<Poem> related = poemService.related(id);

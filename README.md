@@ -44,8 +44,22 @@
 ## 数据库升级（老库无损升级）
 ```bash
 mysql -uroot -p gsw_db < db/03_upgrade_video_admin.sql
+mysql -uroot -p gsw_db < db/04_upgrade_redlines.sql
 ```
-该脚本幂等、不删除任何表或数据，会为 `course` 补齐审核字段并把存量课程默认标记为已审核（保持原可见性）。全新安装可直接执行 `01_create.sql` + `02_data.sql`。
+两个升级脚本均幂等、不删除业务数据：`03` 补齐课程审核字段并保留存量课程可见性；`04` 为 `sys_user` 补齐 `textbook_edition`、`study_goal`（注册七类组件落库字段），为 `answer_record` 增加 `(paper_no, question_id)` 唯一索引兜底防重复交卷。全新安装可直接执行 `01_create.sql` + `02_data.sql`。
+
+## 用户使用红线与缺陷修复（V3）
+以下红线均在**服务端强制执行**（页面同步提供 `/rules`《用户使用红线公约》说明页）：
+- **注册七类组件与校验**：`register.jsp` 具备 text / password / radio / checkbox / select(教材版本) / textarea(学习目标) / file(头像) 七类带 `name` 组件；`Validator` 服务端兜底校验用户名、密码（8–64 位含字母数字且无空格）、昵称长度、邮箱格式、学段/教材版本白名单与协议勾选，失败回填原值（不回填密码）；昵称与学习目标经敏感词清洗；头像先通过图片大小/MIME/魔数预校验再建号，不产生半截账号；公开注册身份强制 `STUDENT`。
+- **登录防暴力破解**：`LoginRateLimiter` 按真实 socket IP 计数（不信任外部伪造 `X-Forwarded-For`），单 IP+用户名 10 分钟失败 5 次锁定 10 分钟，单 IP 10 分钟失败 30 次亦锁定；登录成功清除用户维度失败计数。
+- **交卷事务、幂等与判分语义**：整卷记录由 `AnswerDao.insertBatch` 在单一事务中批量写入，异常整体回滚；每次表单绑定会话一次性 `formToken`（原子消费、绑定用户与篇目）+ `answer_record(paper_no, question_id)` 唯一键双层防重；记录 `costSeconds`；ESSAY 简答题 `is_correct=-1`（待批阅），不进入错题本、不计入 80 分客观分。
+- **CSRF 全覆盖**：覆盖 `/admin`、`/teacher`、`/note`、`/comment`、`/learning`、`/favorite`、`/exam`、`/register`、页面表单 `/login` 等写入口；携带 `Authorization: Bearer` 的请求由自定义头鉴权天然免疫 CSRF。修复了 `app.js` 学习进度上报漏带 CSRF Token 导致静默 403 的问题。
+- **内容与数据卫生**：`HomeServlet` 每日一诗按日期在在线诗文中轮换（不再写死 ID 13，全部下架时优雅 404）；诗文/课程详情浏览量在同一会话内去重，防刷新刷量；`Cookie` 在 HTTPS 下自动带 `Secure`，`context.xml` 配置 `SameSite=Lax`；公共二次确认弹窗 `confirm_modal.jspf` 替代原生弹窗。
+- **容器/角色红线**：公开注册不可获得管理权限；教师未公开课程仅本人与管理员可见；孤儿附件仅上传者与管理员可访问；用户头像（AVATAR）公开可读且只能经图片白名单上传。
+
+## 测试
+- `tests/UnitChecks.java`：纯 Java 断言测试（无外部依赖），覆盖 `UploadUtil`（扩展名/MIME/魔数/大小）、`RangeUtil`（边界/后缀/416 场景）、`PageBean`、`WebUtil.safeRedirect`、`Validator` 全字段校验与 `LoginRateLimiter` 锁定/解锁窗口。
+- `tests/e2e_smoke.py`：真实 Tomcat + MySQL 端到端 HTTP 集成测试（Python 标准库），覆盖上传拒绝 81MB 超限与伪装文件、视频播放 Range 206、课程送审与管理员审核、权限与 CSRF（含 `/exam`、`/register`、`/login`）、敏感词过滤与后台即时生效、评论/笔记审核、用户禁用、注册七类组件与绕过 JS 非法值拒绝、伪造头像/伪造角色拦截、交卷一次性 formToken 防重放与 ESSAY 不进错题本、登录失败锁定、浏览量防刷与全量 JSP 页面渲染。
 
 ## 部署注意（大文件上传）
 - 若前置 Nginx，请保持 `client_max_body_size 90m;`（已在 `deploy/nginx-gsw.conf` 配置）。

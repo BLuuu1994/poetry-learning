@@ -2,35 +2,9 @@
 (function () {
     'use strict';
 
-    // 1. 通用二次确认
-    document.addEventListener('submit', function (e) {
-        var form = e.target;
-        if (!(form instanceof HTMLFormElement)) return;
-        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-        }
-    }, true);
+    // 通用二次确认与删除标题确认已统一由 footer 引入的 confirm_modal.jspf 弹窗处理（服务端仍强校验）
 
-    // 2. 删除课程：输入课程完整标题二次确认
-    document.querySelectorAll('.js-confirm-title-form').forEach(function (form) {
-        form.addEventListener('submit', function (e) {
-            var title = form.getAttribute('data-title') || '';
-            if (!window.confirm('删除后课程的讲义、评论和已上传视频文件将被清理，确定继续吗？')) {
-                e.preventDefault();
-                return;
-            }
-            var inputTitle = window.prompt('请输入课程完整标题以确认删除：\n' + title, '');
-            if (inputTitle === null || inputTitle.trim() !== title) {
-                window.alert('标题输入不匹配，已取消删除。');
-                e.preventDefault();
-                return;
-            }
-            form.querySelector('input[name="confirmTitle"]').value = inputTitle.trim();
-        });
-    });
-
-    // 3. AJAX 媒体上传（仅教师课程编辑页）
+    // AJAX 媒体上传（仅教师课程编辑页）
     var courseForm = document.getElementById('courseForm');
     var activeUploads = 0;
 

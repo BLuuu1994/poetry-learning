@@ -39,8 +39,12 @@ public class CsrfFilter implements Filter {
             req.setAttribute("_csrf", WebUtil.csrfToken(req));
         }
 
+        // 携带 Bearer 令牌的请求由自定义请求头完成身份认证（浏览器跨站表单无法携带该头），不走 Cookie CSRF 校验
+        String authHeader = req.getHeader("Authorization");
+        boolean bearerAuth = authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7);
+
         if (("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method))
-                && needCsrf(path)) {
+                && !bearerAuth && needCsrf(path, req)) {
             HttpSession session = req.getSession(false);
             String expected = session == null ? null : (String) session.getAttribute("_csrf");
             String actual = resolveToken(req);
@@ -60,10 +64,20 @@ public class CsrfFilter implements Filter {
         chain.doFilter(request, response);
     }
 
-    private boolean needCsrf(String path) {
+    private boolean needCsrf(String path, HttpServletRequest req) {
+        if ("/login".equals(path)) {
+            // 纯 JSON API 登录不依赖浏览器表单会话（由限流与 SameSite Cookie 保护）；页面表单登录强制校验 _csrf
+            String accept = req.getHeader("Accept");
+            if (accept != null && accept.contains("application/json")) return false;
+            if ("XMLHttpRequest".equalsIgnoreCase(req.getHeader("X-Requested-With"))) return false;
+            return !"1".equals(req.getParameter("ajax"));
+        }
         return path.startsWith("/admin") || path.startsWith("/teacher")
-                || "/note".equals(path) || path.startsWith("/comment")
-                || "/learning".equals(path) || "/favorite".equals(path);
+                || path.startsWith("/comment")
+                || "/note".equals(path) || "/learning".equals(path)
+                || "/favorite".equals(path) || "/exam".equals(path)
+                || "/register".equals(path) || "/logout".equals(path)
+                || "/user".equals(path) || "/mine".equals(path);
     }
 
     static String resolveToken(HttpServletRequest req) {

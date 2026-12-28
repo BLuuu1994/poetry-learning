@@ -1,0 +1,87 @@
+<%@ page pageEncoding="UTF-8" %>
+<!-- 公共二次确认弹窗片段：接管全站 form[data-confirm] 与 .js-confirm-title-form，替代原生 confirm/prompt -->
+<div id="gswConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(20,18,16,.45);z-index:9999;align-items:center;justify-content:center;padding:20px">
+    <div role="dialog" aria-modal="true" aria-labelledby="gswConfirmTitle"
+         style="background:#fff;border-radius:10px;max-width:460px;width:100%;padding:24px;box-shadow:0 16px 40px rgba(0,0,0,.2)">
+        <h3 id="gswConfirmTitle" style="margin:0 0 10px;font-size:17px;color:#222">请确认操作</h3>
+        <p id="gswConfirmMsg" style="margin:0 0 14px;color:#4a4640;line-height:1.65;font-size:14px;white-space:pre-line"></p>
+        <div id="gswConfirmInputWrap" style="display:none;margin-bottom:16px">
+            <input type="text" id="gswConfirmInput" autocomplete="off" placeholder="请输入完整名称以确认"
+                   style="width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #d8d2c8;border-radius:6px;font-size:14px">
+            <div id="gswConfirmTip" style="color:#b3342b;font-size:12px;margin-top:6px;display:none">输入内容与名称不一致，请核对后重新输入</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+            <button type="button" id="gswConfirmCancel" class="btn btn-ghost">取消</button>
+            <button type="button" id="gswConfirmOk" class="btn btn-primary">确认</button>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var modal = document.getElementById('gswConfirmModal');
+    if (!modal) return;
+    var msgEl = document.getElementById('gswConfirmMsg');
+    var wrap = document.getElementById('gswConfirmInputWrap');
+    var input = document.getElementById('gswConfirmInput');
+    var tip = document.getElementById('gswConfirmTip');
+    var okBtn = document.getElementById('gswConfirmOk');
+    var cancelBtn = document.getElementById('gswConfirmCancel');
+    var currentForm = null, currentSubmitter = null, needTitle = null;
+
+    function close() {
+        modal.style.display = 'none';
+        currentForm = null;
+        currentSubmitter = null;
+    }
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !(form instanceof HTMLFormElement)) return;
+        if (form.getAttribute('data-modal-confirmed') === '1') {
+            form.removeAttribute('data-modal-confirmed');
+            return;
+        }
+        var isTitleForm = form.classList.contains('js-confirm-title-form') || form.hasAttribute('data-confirm-title');
+        var msg = form.getAttribute('data-confirm');
+        if (!isTitleForm && !msg) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        currentForm = form;
+        currentSubmitter = e.submitter || null;
+        needTitle = isTitleForm ? (form.getAttribute('data-title') || '') : null;
+        msgEl.textContent = isTitleForm
+            ? '删除后课程讲义、评论与已上传媒体文件将一并清理，且不可恢复。\n请输入课程完整标题以确认：\n' + needTitle
+            : msg;
+        tip.style.display = 'none';
+        wrap.style.display = needTitle !== null ? 'block' : 'none';
+        input.value = '';
+        modal.style.display = 'flex';
+        if (needTitle !== null) { setTimeout(function () { input.focus(); }, 50); }
+        else { okBtn.focus(); }
+    }, true);
+
+    okBtn.addEventListener('click', function () {
+        if (!currentForm) return close();
+        if (needTitle !== null) {
+            var val = input.value.trim();
+            if (val !== needTitle) {
+                tip.style.display = 'block';
+                input.focus();
+                return;
+            }
+            var hidden = currentForm.querySelector('input[name="confirmTitle"]');
+            if (hidden) hidden.value = val;
+        }
+        var f = currentForm, s = currentSubmitter;
+        close();
+        f.setAttribute('data-modal-confirmed', '1');
+        if (f.requestSubmit) f.requestSubmit(s || undefined); else f.submit();
+    });
+    cancelBtn.addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.style.display === 'flex') close();
+    });
+})();
+</script>

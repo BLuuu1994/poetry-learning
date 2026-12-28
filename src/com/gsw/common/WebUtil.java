@@ -52,6 +52,7 @@ public final class WebUtil {
     public static void writeTokenCookie(HttpServletRequest req, HttpServletResponse resp, String token, int maxAge) {
         Cookie c = new Cookie(TOKEN_COOKIE, token);
         c.setHttpOnly(true);
+        c.setSecure(req.isSecure());
         c.setPath(cookiePath(req));
         c.setMaxAge(maxAge);
         resp.addCookie(c);
@@ -76,13 +77,34 @@ public final class WebUtil {
         return token;
     }
 
-    /** 客户端 IP（兼容反向代理首跳 X-Forwarded-For） */
+    /** 客户端 IP（仅当直连对端为本机回环反向代理时才信任 X-Forwarded-For，防伪造头绕过审计与限流） */
     public static String clientIp(HttpServletRequest req) {
-        String xff = req.getHeader("X-Forwarded-For");
+        String remote = req.getRemoteAddr();
+        boolean trustedProxy = "127.0.0.1".equals(remote) || "::1".equals(remote) || "0:0:0:0:0:0:0:1".equals(remote);
+        String xff = trustedProxy ? req.getHeader("X-Forwarded-For") : null;
         if (xff != null && !xff.trim().isEmpty()) {
             return xff.split(",")[0].trim();
         }
-        return req.getRemoteAddr();
+        return remote;
+    }
+
+    /** 会话内某类对象是否首次浏览（有界集合，最多保留 500 个，防会话内存膨胀与刷新刷量） */
+    @SuppressWarnings("unchecked")
+    public static boolean firstViewInSession(HttpSession session, String attrName, int targetId) {
+        if (session == null || targetId <= 0) return true;
+        synchronized (session) {
+            java.util.LinkedHashSet<Integer> set = (java.util.LinkedHashSet<Integer>) session.getAttribute(attrName);
+            if (set == null) {
+                set = new java.util.LinkedHashSet<>();
+                session.setAttribute(attrName, set);
+            }
+            if (set.contains(targetId)) return false;
+            set.add(targetId);
+            while (set.size() > 500) {
+                set.remove(set.iterator().next());
+            }
+            return true;
+        }
     }
 
     private static String cookiePath(HttpServletRequest req) {

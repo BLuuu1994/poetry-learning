@@ -5,14 +5,17 @@ import com.gsw.dao.UserDao;
 import com.gsw.dao.UserTokenDao;
 import com.gsw.dao.impl.UserDaoImpl;
 import com.gsw.dao.impl.UserTokenDaoImpl;
+import com.gsw.service.SensitiveWordService;
 import com.gsw.service.UserService;
 import com.gsw.util.PasswordUtil;
 import com.gsw.util.TokenUtil;
+import com.gsw.util.Validator;
 
 public class UserServiceImpl implements UserService {
 
     private final UserDao userDao = new UserDaoImpl();
     private final UserTokenDao userTokenDao = new UserTokenDaoImpl();
+    private final SensitiveWordService wordService = new SensitiveWordService();
 
     @Override
     public User login(String username, String password) {
@@ -26,17 +29,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void register(String username, String password, String confirmPassword, String nickname, String stage, String email) {
-        String u = username == null ? "" : username.trim();
-        if (!u.matches("^[A-Za-z0-9_]{4,20}$")) {
-            throw new IllegalArgumentException("用户名需为 4–20 位字母、数字或下划线");
-        }
-        if (password == null || password.length() < 8 || !password.matches(".*[A-Za-z].*") || !password.matches(".*[0-9].*")) {
-            throw new IllegalArgumentException("密码至少 8 位，且需同时包含字母与数字");
-        }
-        if (!password.equals(confirmPassword)) {
-            throw new IllegalArgumentException("两次输入的密码不一致");
-        }
+    public long register(String username, String password, String confirmPassword, String nickname,
+                         String stage, String email, String textbookEdition, String studyGoal, boolean agreed) {
+        // 服务端强制红线：先校验文本全部通过再建号，避免留下半截账号
+        Validator.requireAgree(agreed);
+        String u = Validator.requireUsername(username);
+        Validator.requirePassword(password, confirmPassword);
+        String cleanNick = wordService.checkAndClean(Validator.cleanNicknameLength(nickname, u));
+        String s = Validator.normalizeStage(stage);
+        String ed = Validator.normalizeEdition(textbookEdition);
+        String em = Validator.normalizeEmail(email);
+        String goal = wordService.checkAndClean(Validator.normalizeStudyGoalLength(studyGoal));
+
         if (userDao.findByUsername(u) != null) {
             throw new IllegalArgumentException("该用户名已被注册");
         }
@@ -45,14 +49,35 @@ public class UserServiceImpl implements UserService {
         String salt = PasswordUtil.generateSalt();
         user.setSalt(salt);
         user.setPasswordHash(PasswordUtil.hash(password, salt));
-        user.setNickname(nickname == null || nickname.trim().isEmpty() ? u : nickname.trim());
+        user.setNickname(cleanNick);
+        // 安全红线：公开注册身份只能是学生，忽略任何伪造 role 参数
         user.setRole("STUDENT");
-        user.setStage(stage == null ? null : stage.trim());
-        user.setEmail(email == null ? null : email.trim());
-        long id = userDao.insert(user);
+        user.setStage(s);
+        user.setTextbookEdition(ed);
+        user.setStudyGoal(goal);
+        user.setEmail(em);
+        long id;
+        try {
+            id = userDao.insert(user);
+        } catch (RuntimeException e) {
+            if (isDuplicateKey(e)) {
+                throw new IllegalArgumentException("该用户名已被注册");
+            }
+            throw e;
+        }
         if (id <= 0) {
             throw new IllegalArgumentException("注册失败，请稍后重试");
         }
+        return id;
+    }
+
+    private boolean isDuplicateKey(Throwable t) {
+        Throwable cur = t;
+        while (cur != null) {
+            if (cur instanceof java.sql.SQLIntegrityConstraintViolationException) return true;
+            cur = cur.getCause();
+        }
+        return false;
     }
 
     @Override
