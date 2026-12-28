@@ -474,4 +474,147 @@ public class PoemDaoImpl implements PoemDao {
             DbUtil.close(conn, ps, rs);
         }
     }
+
+    private String adminWhere(String keyword, Integer status, List<Object> params) {
+        StringBuilder w = new StringBuilder(" WHERE 1=1 ");
+        if (status != null) {
+            w.append(" AND p.status = ? ");
+            params.add(status);
+        }
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            w.append(" AND (p.title LIKE ? OR p.author_id IN (SELECT id FROM author WHERE name LIKE ?)) ");
+            String like = "%" + keyword.trim() + "%";
+            params.add(like);
+            params.add(like);
+        }
+        return w.toString();
+    }
+
+    @Override
+    public List<Poem> findForAdmin(String keyword, Integer status, int limit, int offset) {
+        List<Object> params = new ArrayList<>();
+        String w = adminWhere(keyword, status, params);
+        String inner = "SELECT id FROM poem p " + w + " ORDER BY p.id DESC LIMIT ? OFFSET ?";
+        params.add(limit);
+        params.add(offset);
+        String sql = SELECT_COLS + "FROM (" + inner + ") t JOIN poem p ON p.id = t.id "
+                + "JOIN author a ON p.author_id = a.id JOIN dynasty d ON p.dynasty_id = d.id LEFT JOIN genre g ON p.genre_id = g.id "
+                + "ORDER BY p.id DESC";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        List<Poem> list = new ArrayList<>();
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            while (rs.next()) list.add(map(rs));
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询后台诗文失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public long countForAdmin(String keyword, Integer status) {
+        List<Object> params = new ArrayList<>();
+        String w = adminWhere(keyword, status, params);
+        String sql = "SELECT COUNT(*) FROM poem p " + w;
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计后台诗文失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public Poem findAnyById(int id) {
+        String sql = BASE_SELECT + " WHERE p.id = ? ";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, id);
+            rs = ps.executeQuery();
+            return rs.next() ? map(rs) : null;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询诗文失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public void updateAdminContent(int id, String title, String famousLine, String translation, String appreciation, String background, String searchText) {
+        String sql = "UPDATE poem SET title = ?, famous_line = ?, translation = ?, appreciation = ?, background = ?, search_text = ? WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setString(1, title);
+            ps.setString(2, famousLine);
+            ps.setString(3, translation);
+            ps.setString(4, appreciation);
+            ps.setString(5, background);
+            ps.setString(6, searchText);
+            ps.setInt(7, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新诗文内容失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
+        }
+    }
+
+    @Override
+    public void updateStatus(int id, int status) {
+        String sql = "UPDATE poem SET status = ? WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, status);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新诗文上下架失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
+        }
+    }
+
+    @Override
+    public long countByStatus(int status) {
+        String sql = "SELECT COUNT(*) FROM poem WHERE status = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, status);
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计诗文状态失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
 }

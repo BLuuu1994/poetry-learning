@@ -20,6 +20,7 @@ public class NoteDaoImpl implements NoteDao {
         int poemId = rs.getInt("poem_id");
         n.setPoemId(rs.wasNull() ? null : poemId);
         n.setPoemTitle(rs.getString("poem_title"));
+        try { n.setUserName(rs.getString("user_name")); } catch (SQLException ignored) {}
         n.setQuote(rs.getString("quote"));
         n.setContent(rs.getString("content"));
         n.setIsPublic(rs.getInt("is_public"));
@@ -92,6 +93,95 @@ public class NoteDaoImpl implements NoteDao {
             throw new RuntimeException("统计笔记失败", e);
         } finally {
             DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    private static final String JOIN_SELECT =
+            "SELECT n.*, p.title AS poem_title, COALESCE(NULLIF(u.nickname,''), u.username) AS user_name "
+          + "FROM note n LEFT JOIN poem p ON n.poem_id = p.id JOIN sys_user u ON n.user_id = u.id ";
+
+    @Override
+    public List<Note> findApprovedByPoem(int poemId, int limit) {
+        return queryList(JOIN_SELECT + " WHERE n.poem_id = ? AND n.is_public = 1 AND n.audit_status = 'APPROVED' ORDER BY n.id DESC LIMIT ?", poemId, limit);
+    }
+
+    @Override
+    public List<Note> findForAdmin(String auditStatus, int limit, int offset) {
+        if (auditStatus != null && !auditStatus.isEmpty()) {
+            return queryList(JOIN_SELECT + " WHERE n.is_public = 1 AND n.audit_status = ? ORDER BY CASE WHEN n.audit_status = 'PENDING' THEN 0 ELSE 1 END, n.id DESC LIMIT ? OFFSET ?", auditStatus, limit, offset);
+        }
+        return queryList(JOIN_SELECT + " WHERE n.is_public = 1 ORDER BY CASE WHEN n.audit_status = 'PENDING' THEN 0 ELSE 1 END, n.id DESC LIMIT ? OFFSET ?", limit, offset);
+    }
+
+    private List<Note> queryList(String sql, Object... params) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        List<Note> list = new ArrayList<>();
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.length; i++) ps.setObject(i + 1, params[i]);
+            rs = ps.executeQuery();
+            while (rs.next()) list.add(map(rs));
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询笔记列表失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public long countForAdmin(String auditStatus) {
+        String sql = "SELECT COUNT(*) FROM note WHERE is_public = 1" + (auditStatus != null && !auditStatus.isEmpty() ? " AND audit_status = ?" : "");
+        return countScalar(sql, auditStatus != null && !auditStatus.isEmpty() ? new Object[]{auditStatus} : new Object[0]);
+    }
+
+    @Override
+    public long countByAudit(String auditStatus) {
+        return countScalar("SELECT COUNT(*) FROM note WHERE is_public = 1 AND audit_status = ?", new Object[]{auditStatus});
+    }
+
+    private long countScalar(String sql, Object[] params) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.length; i++) ps.setObject(i + 1, params[i]);
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计公开笔记失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public void updateAudit(long id, String auditStatus) {
+        updateExec("UPDATE note SET audit_status = ? WHERE id = ?", auditStatus, id);
+    }
+
+    @Override
+    public void delete(long id) {
+        updateExec("DELETE FROM note WHERE id = ?", id);
+    }
+
+    private void updateExec(String sql, Object... params) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.length; i++) ps.setObject(i + 1, params[i]);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新笔记审核状态失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
         }
     }
 }

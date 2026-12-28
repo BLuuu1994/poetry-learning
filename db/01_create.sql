@@ -182,6 +182,10 @@ CREATE TABLE course (
   duration_sec     INT          NOT NULL DEFAULT 0 COMMENT '时长（秒）',
   view_count       INT          NOT NULL DEFAULT 0,
   status           VARCHAR(12)  NOT NULL DEFAULT 'DRAFT' COMMENT 'DRAFT/PUBLISHED/OFFLINE',
+  audit_status     VARCHAR(12)  NOT NULL DEFAULT 'PENDING' COMMENT '审核状态 PENDING/APPROVED/REJECTED',
+  audit_remark     VARCHAR(255) DEFAULT NULL COMMENT '审核意见（驳回原因等）',
+  audited_by       BIGINT       DEFAULT NULL COMMENT '审核管理员用户ID',
+  audited_at       DATETIME     DEFAULT NULL COMMENT '最近审核时间',
   sort_no          INT          NOT NULL DEFAULT 0,
   search_text      VARCHAR(500) COMMENT '冗余检索列：标题+简介+关联诗文名+教师名',
   created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -190,6 +194,7 @@ CREATE TABLE course (
   KEY idx_teacher_status (teacher_id, status),
   KEY idx_stage_status (grade_stage, status, sort_no),
   KEY idx_type_status (type, status),
+  KEY idx_status_audit (status, audit_status),
   CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id) REFERENCES sys_user (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='课程表';
 

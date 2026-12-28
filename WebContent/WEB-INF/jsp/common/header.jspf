@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="${_csrf}">
     <title><c:out value="${pageTitle}"/></title>
     <meta name="description" content="诗词讲堂：面向课内必学与课外拓展的古诗文逐句讲解学习网站。">
     <link rel="stylesheet" href="${ctx}/static/css/prototype.css">
@@ -30,6 +31,7 @@
             <a href="${ctx}/exam" class="${activeNav eq 'exam' ? 'is-active' : ''}">练习</a>
             <a href="${ctx}/mine" class="${activeNav eq 'mine' ? 'is-active' : ''}">我的学习</a>
             <a href="${ctx}/teacher" class="${activeNav eq 'teacher' ? 'is-active' : ''}">教师工作台</a>
+            <c:if test="${sessionScope.loginUser.role eq 'ADMIN'}"><a href="${ctx}/admin" class="${activeNav eq 'admin' ? 'is-active' : ''}">管理后台</a></c:if>
         </nav>
 
         <div class="header-actions">

@@ -47,7 +47,7 @@ else
   BUILD_WIN="$BUILD_DIR"
 fi
 JAR_ARGS=()
-for entry in index.jsp WEB-INF robots.txt sitemap.xml; do
+for entry in index.jsp static prototype WEB-INF robots.txt sitemap.xml; do
   [[ -e "$BUILD_DIR/$entry" ]] && JAR_ARGS+=(-C "$BUILD_WIN" "$entry")
 done
 jar cf "$OUT_WIN" "${JAR_ARGS[@]}"

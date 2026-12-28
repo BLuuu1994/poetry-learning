@@ -34,6 +34,16 @@ public class LearningServlet extends HttpServlet {
             resp.getWriter().write("{\"ok\":false,\"needLogin\":true}");
             return;
         }
+        int courseId = WebUtil.intParam(req, "courseId", 0);
+        if (courseId > 0) {
+            int positionSec = WebUtil.intParam(req, "position", 0);
+            int durationSec = WebUtil.intParam(req, "duration", 0);
+            studyService.recordCourseProgress(user.getId(), courseId, positionSec, durationSec);
+            LearningRecord rec = learningDaoFind(user.getId(), courseId);
+            int pct = rec == null ? 0 : rec.getProgressInt();
+            resp.getWriter().write("{\"ok\":true,\"progress\":" + pct + ",\"position\":" + positionSec + "}");
+            return;
+        }
         int poemId = WebUtil.intParam(req, "poemId", 0);
         int lineIndex = WebUtil.intParam(req, "line", 0);
         List<PoemLine> lines = poemId > 0 ? poemService.lines(poemId) : null;
@@ -45,6 +55,10 @@ public class LearningServlet extends HttpServlet {
         LearningRecord record = studyService.findPoemRecord(user.getId(), poemId);
         int progress = record == null ? 0 : record.getProgressInt();
         resp.getWriter().write("{\"ok\":true,\"progress\":" + progress + ",\"total\":" + lines.size() + "}");
+    }
+
+    private LearningRecord learningDaoFind(long userId, int courseId) {
+        return new com.gsw.dao.impl.LearningDaoImpl().findOne(userId, "COURSE", courseId);
     }
 
     @Override

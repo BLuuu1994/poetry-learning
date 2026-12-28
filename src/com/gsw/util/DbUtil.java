@@ -31,6 +31,13 @@ public class DbUtil {
             url = props.getProperty("jdbc.url");
             username = props.getProperty("jdbc.username");
             password = props.getProperty("jdbc.password");
+            // 支持环境变量覆盖，避免生产密码写入仓库（优先级高于 db.properties）
+            String envUrl = System.getenv("GSW_DB_URL");
+            String envUser = System.getenv("GSW_DB_USERNAME");
+            String envPwd = System.getenv("GSW_DB_PASSWORD");
+            if (envUrl != null && !envUrl.trim().isEmpty()) url = envUrl.trim();
+            if (envUser != null && !envUser.trim().isEmpty()) username = envUser.trim();
+            if (envPwd != null && !envPwd.isEmpty()) password = envPwd;
             Class.forName(driver);
         } catch (IOException | ClassNotFoundException e) {
             throw new ExceptionInInitializerError(e);

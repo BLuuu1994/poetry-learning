@@ -45,6 +45,42 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <!-- 敏感词过滤器：包装非 multipart 请求参数 -->
+    <filter>
+        <filter-name>SensitiveWordFilter</filter-name>
+        <filter-class>com.gsw.filter.SensitiveWordFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>SensitiveWordFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- 管理员权限过滤器：仅 ADMIN 可访问 /admin/* -->
+    <filter>
+        <filter-name>AdminFilter</filter-name>
+        <filter-class>com.gsw.filter.AdminFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AdminFilter</filter-name>
+        <url-pattern>/admin/*</url-pattern>
+    </filter-mapping>
+
+    <!-- CSRF 过滤器：校验教师/后台/笔记/评论/进度写操作 -->
+    <filter>
+        <filter-name>CsrfFilter</filter-name>
+        <filter-class>com.gsw.filter.CsrfFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>CsrfFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- 错误页：403 越权访问、413 上传超限 -->
+    <error-page>
+        <error-code>403</error-code>
+        <location>/WEB-INF/jsp/403.jsp</location>
+    </error-page>
+
     <!-- 在线人数监听 -->
     <listener>
         <listener-class>com.gsw.listener.OnlineCounterListener</listener-class>

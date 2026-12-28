@@ -12,6 +12,18 @@
         </nav>
     </div>
 
+    <c:if test="${isPreview}">
+        <div class="notice-banner">
+            预览模式：当前课程尚未公开上线（状态：${course.displayStatusLabel}），仅课程教师本人或管理员可见。
+            <c:if test="${sessionScope.loginUser.role eq 'ADMIN'}">
+                <a href="${ctx}/admin/course/detail?id=${course.id}">前往审核页 →</a>
+            </c:if>
+        </div>
+    </c:if>
+    <c:if test="${not empty course.auditRemark and sessionScope.loginUser.role eq 'ADMIN'}">
+        <div class="notice-banner">审核备注：<c:out value="${course.auditRemark}"/></div>
+    </c:if>
+
     <div class="detail-layout">
         <article>
             <header class="poem-head">
@@ -24,6 +36,32 @@
                 </p>
             </header>
 
+            <c:choose>
+                <c:when test="${course.type eq 'VIDEO'}">
+                    <c:choose>
+                        <c:when test="${not empty course.videoPath}">
+                            <video id="courseVideoPlayer" class="media-player" controls controlsList="nodownload" playsinline preload="metadata"
+                                   src="${ctx}${course.videoPath}" data-course-id="${course.id}" data-position="0">
+                                您的浏览器不支持 HTML5 视频播放，请升级浏览器或更换浏览器访问。
+                            </video>
+                        </c:when>
+                        <c:otherwise>
+                            <div class="notice-banner">课程视频暂未上传或正在准备中。</div>
+                        </c:otherwise>
+                    </c:choose>
+                </c:when>
+                <c:when test="${course.type eq 'AUDIO'}">
+                    <div class="form-card">
+                        <c:choose>
+                            <c:when test="${not empty course.audioPath}">
+                                <audio class="media-player" style="background:transparent" controls src="${ctx}${course.audioPath}">您的浏览器不支持音频播放。</audio>
+                            </c:when>
+                            <c:otherwise><div class="notice-banner">课程音频暂未上传。</div></c:otherwise>
+                        </c:choose>
+                    </div>
+                </c:when>
+            </c:choose>
+
             <div class="poem-sheet">
                 <div class="prose"><p><c:out value="${course.summary}"/></p></div>
             </div>
@@ -34,6 +72,41 @@
                     <div class="prose course-handout"><p><c:out value="${course.handout}"/></p></div>
                 </section>
             </c:if>
+
+            <section id="comments" class="prose-block">
+                <h2>课程讨论（${commentCount}）</h2>
+                <c:choose>
+                    <c:when test="${loggedIn}">
+                        <form action="${ctx}/comment" method="post" class="note-writer" style="margin-bottom:20px">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
+                            <input type="hidden" name="courseId" value="${course.id}">
+                            <label for="commentContent">写下你的疑问或心得（提交后需管理员审核，审核通过后公开展示）</label>
+                            <textarea id="commentContent" name="content" maxlength="1000" required placeholder="友善交流，不超过 1000 字"></textarea>
+                            <button class="btn btn-primary btn-sm" type="submit">发表讨论</button>
+                        </form>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="form-help"><a class="text-link" href="${ctx}/login">登录后参与课程讨论</a></p>
+                    </c:otherwise>
+                </c:choose>
+
+                <c:choose>
+                    <c:when test="${empty comments}"><p class="form-help">暂无公开评论，欢迎第一个参与讨论。</p></c:when>
+                    <c:otherwise>
+                        <ul class="comment-list">
+                            <c:forEach var="cm" items="${comments}">
+                                <li class="comment-item">
+                                    <div class="comment-meta">
+                                        <strong><c:out value="${cm.userName}"/></strong>
+                                        <c:if test="${cm.userRole eq 'TEACHER' or cm.userRole eq 'ADMIN'}">（教师）</c:if>
+                                    </div>
+                                    <div><c:out value="${cm.content}"/></div>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </c:otherwise>
+                </c:choose>
+            </section>
 
             <c:if test="${not empty coursePoems}">
                 <section class="related-block">
@@ -79,8 +152,18 @@
                     <span>课程形式：<strong><c:out value="${course.typeLabel}"/></strong></span>
                     <span>课程时长：<strong><c:out value="${course.durationText}"/></strong></span>
                     <span>学习人次：<strong><c:out value="${course.viewCount}"/></strong></span>
+                    <span>内容审核：<strong><c:out value="${course.auditStatusLabel}"/></strong></span>
                 </div>
             </div>
+            <c:if test="${sessionScope.loginUser != null and (sessionScope.loginUser.role eq 'ADMIN' or sessionScope.loginUser.id eq course.teacherId)}">
+                <div class="tool-card">
+                    <h3>教学管理</h3>
+                    <div class="tool-list">
+                        <a class="tool-btn" href="${ctx}/teacher/edit?id=${course.id}">编辑本课程</a>
+                        <c:if test="${sessionScope.loginUser.role eq 'ADMIN'}"><a class="tool-btn" href="${ctx}/admin/course/detail?id=${course.id}">进入审核管理</a></c:if>
+                    </div>
+                </div>
+            </c:if>
             <div class="tool-card">
                 <h3>继续探索</h3>
                 <div class="tool-list">
@@ -92,4 +175,5 @@
     </div>
 </div>
 
+<script src="${ctx}/static/js/upload-admin.js"></script>
 <%@ include file="/WEB-INF/jsp/common/footer.jspf" %>

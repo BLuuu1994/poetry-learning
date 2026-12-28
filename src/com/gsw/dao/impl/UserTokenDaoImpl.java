@@ -67,6 +67,23 @@ public class UserTokenDaoImpl implements UserTokenDao {
     }
 
     @Override
+    public void deleteByUserId(long userId) {
+        String sql = "DELETE FROM sys_user_token WHERE user_id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("吊销用户令牌失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
+        }
+    }
+
+    @Override
     public int deleteExpired() {
         String sql = "DELETE FROM sys_user_token WHERE expires_at <= NOW()";
         Connection conn = null;

@@ -23,6 +23,12 @@
             <a class="stage-tab ${selectedStage eq s ? 'is-active' : ''}" href="${stageUrl}"><c:out value="${s}"/></a>
         </c:forEach>
     </div>
+    <div class="course-tabs" aria-label="课程形式" style="margin-top:10px">
+        <a class="stage-tab ${empty selectedType ? 'is-active' : ''}" href="${ctx}/course${not empty selectedStage ? '?stage='.concat(selectedStage) : ''}">全部形式</a>
+        <a class="stage-tab ${selectedType eq 'VIDEO' ? 'is-active' : ''}" href="${ctx}/course?type=VIDEO${not empty selectedStage ? '&stage='.concat(selectedStage) : ''}">视频微课</a>
+        <a class="stage-tab ${selectedType eq 'AUDIO' ? 'is-active' : ''}" href="${ctx}/course?type=AUDIO${not empty selectedStage ? '&stage='.concat(selectedStage) : ''}">音频讲读</a>
+        <a class="stage-tab ${selectedType eq 'TEXT' ? 'is-active' : ''}" href="${ctx}/course?type=TEXT${not empty selectedStage ? '&stage='.concat(selectedStage) : ''}">图文讲义</a>
+    </div>
 
     <div class="course-list">
         <c:choose>

@@ -44,6 +44,8 @@ public class PoemDetailServlet extends HttpServlet {
         List<String> tags = poemService.tags(id);
         List<Poem> related = poemService.related(id);
         List<Course> relatedCourses = courseService.findByPoem(id);
+        List<com.gsw.bean.Note> publicNotes = new com.gsw.dao.impl.NoteDaoImpl().findApprovedByPoem(id, 20);
+        req.setAttribute("publicNotes", publicNotes);
 
         HttpSession session = req.getSession(false);
         User user = session == null ? null : (User) session.getAttribute("loginUser");

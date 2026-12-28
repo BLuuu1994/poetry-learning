@@ -1,0 +1,15 @@
+<%@ page pageEncoding="UTF-8" %>
+<aside class="console-menu admin-menu" aria-label="管理后台菜单">
+    <span class="menu-note">内容治理</span>
+    <a href="${ctx}/admin" class="${adminTab eq 'dashboard' ? 'is-active' : ''}">总览看板</a>
+    <a href="${ctx}/admin/courses" class="${adminTab eq 'courses' ? 'is-active' : ''}">课程与视频审核</a>
+    <a href="${ctx}/admin/poems" class="${adminTab eq 'poems' ? 'is-active' : ''}">诗文内容管理</a>
+    <a href="${ctx}/admin/feedback" class="${adminTab eq 'feedback' ? 'is-active' : ''}">评论与笔记审核</a>
+    <span class="menu-note">运营与维护</span>
+    <a href="${ctx}/admin/users" class="${adminTab eq 'users' ? 'is-active' : ''}">用户管理</a>
+    <a href="${ctx}/admin/tags" class="${adminTab eq 'tags' ? 'is-active' : ''}">标签管理</a>
+    <a href="${ctx}/admin/system" class="${adminTab eq 'system' ? 'is-active' : ''}">敏感词与操作日志</a>
+    <span class="menu-note">其他</span>
+    <a href="${ctx}/teacher">教师工作台</a>
+    <a href="${ctx}/home">返回网站首页</a>
+</aside>

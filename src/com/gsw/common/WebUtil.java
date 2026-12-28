@@ -65,6 +65,26 @@ public final class WebUtil {
         resp.addCookie(c);
     }
 
+    /** 获取或生成会话级 CSRF Token，供页面表单与 AJAX 使用 */
+    public static String csrfToken(HttpServletRequest req) {
+        HttpSession session = req.getSession(true);
+        String token = (String) session.getAttribute("_csrf");
+        if (token == null || token.isEmpty()) {
+            token = java.util.UUID.randomUUID().toString().replace("-", "");
+            session.setAttribute("_csrf", token);
+        }
+        return token;
+    }
+
+    /** 客户端 IP（兼容反向代理首跳 X-Forwarded-For） */
+    public static String clientIp(HttpServletRequest req) {
+        String xff = req.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.trim().isEmpty()) {
+            return xff.split(",")[0].trim();
+        }
+        return req.getRemoteAddr();
+    }
+
     private static String cookiePath(HttpServletRequest req) {
         String ctx = req.getContextPath();
         return (ctx == null || ctx.isEmpty()) ? "/" : ctx;

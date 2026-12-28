@@ -1,0 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${pageBean.totalPages > 1}">
+    <nav class="pagination" aria-label="分页导航">
+        <c:choose>
+            <c:when test="${pageBean.hasPrev}"><a class="page-link" href="${pageBaseUrl}${pageBean.prevPage}">上一页</a></c:when>
+            <c:otherwise><span class="page-link is-disabled">上一页</span></c:otherwise>
+        </c:choose>
+        <span class="page-info">第 ${pageBean.page} / ${pageBean.totalPages} 页 · 共 ${pageBean.total} 条</span>
+        <c:choose>
+            <c:when test="${pageBean.hasNext}"><a class="page-link" href="${pageBaseUrl}${pageBean.nextPage}">下一页</a></c:when>
+            <c:otherwise><span class="page-link is-disabled">下一页</span></c:otherwise>
+        </c:choose>
+    </nav>
+</c:if>

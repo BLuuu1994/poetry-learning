@@ -5,6 +5,7 @@ import java.util.Date;
 public class Note {
     private long id;
     private long userId;
+    private String userName;
     private Integer poemId;
     private String poemTitle;
     private String quote;
@@ -17,6 +18,13 @@ public class Note {
     public void setId(long id) { this.id = id; }
     public long getUserId() { return userId; }
     public void setUserId(long userId) { this.userId = userId; }
+    public String getUserName() { return userName; }
+    public void setUserName(String userName) { this.userName = userName; }
+    public String getAuditStatusLabel() {
+        if ("APPROVED".equals(auditStatus)) return "已通过";
+        if ("REJECTED".equals(auditStatus)) return "已驳回";
+        return "待审核";
+    }
     public Integer getPoemId() { return poemId; }
     public void setPoemId(Integer poemId) { this.poemId = poemId; }
     public String getPoemTitle() { return poemTitle; }

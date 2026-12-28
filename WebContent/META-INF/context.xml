@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 应用级 Cookie 配置：登录令牌 Cookie 默认附加 SameSite=Lax -->
+<Context>
+    <CookieProcessor sameSiteCookies="lax"/>
+</Context>

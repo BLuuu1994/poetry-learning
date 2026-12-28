@@ -140,3 +140,45 @@ a.poem-row:hover .row-title strong { color: var(--accent); }
     line-height: 1.6;
     color: var(--muted);
 }
+
+/* ===== 教师视频上传与管理员后台扩展样式 ===== */
+.console-menu a { display: block; padding: 11px 20px; font-family: var(--font-ui); font-size: 13px; color: var(--ink-soft); text-decoration: none; border-left: 3px solid transparent; }
+.console-menu a:hover { color: var(--accent); background: rgba(168,50,45,.04); }
+.console-menu a.is-active { color: var(--accent); font-weight: 600; border-left-color: var(--accent); background: rgba(168,50,45,.06); }
+.admin-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; padding: 28px 0 48px; align-items: start; }
+@media (max-width: 900px) { .admin-layout { grid-template-columns: 1fr; } .admin-menu { position: static; display: flex; flex-wrap: wrap; gap: 4px; } .admin-menu a { border-left: 0; border-bottom: 2px solid transparent; padding: 8px 10px; } .admin-menu .menu-note { display: none; } }
+.form-card { background: var(--paper-light, #fff); border: 1px solid var(--line); border-radius: 10px; padding: 22px 26px; margin-bottom: 18px; }
+.form-card h3 { margin: 0 0 16px; font-size: 17px; color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px 22px; }
+@media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } }
+.form-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.form-row.full { grid-column: 1 / -1; }
+.form-row label { font-size: 13px; font-weight: 600; color: var(--ink-soft, #333); }
+.form-row input[type=text], .form-row input[type=number], .form-row select, .form-row textarea {
+    padding: 9px 12px; border: 1px solid var(--line-strong, #ccc); border-radius: 6px; font-size: 14px; font-family: inherit; background: #fff; color: var(--ink, #222); width: 100%; box-sizing: border-box;
+}
+.form-row textarea { min-height: 120px; line-height: 1.7; }
+.form-help { font-size: 12px; color: var(--muted); }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; background: var(--paper-light, #fff); padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.filter-bar input, .filter-bar select { padding: 7px 10px; border: 1px solid var(--line-strong, #ccc); border-radius: 5px; font-size: 13px; }
+.status.pending { color: #8a6116; border-color: rgba(138,97,22,.35); background: rgba(138,97,22,.08); }
+.status.reject { color: #a8322d; border-color: rgba(168,50,45,.35); background: rgba(168,50,45,.08); }
+.upload-box { border: 1px dashed var(--line-strong, #bbb); border-radius: 8px; padding: 14px 16px; background: rgba(0,0,0,.015); }
+.upload-box .progress-bar-outer { height: 8px; background: #eee; border-radius: 4px; overflow: hidden; margin-top: 10px; display: none; }
+.upload-box .progress-bar-inner { height: 100%; width: 0%; background: var(--accent, #a8322d); transition: width .2s; }
+.upload-status { font-size: 12px; margin-top: 8px; color: var(--muted); }
+.upload-status.ok { color: #2f6b4f; }
+.upload-status.err { color: #a8322d; }
+.upload-preview video, .upload-preview audio { width: 100%; max-width: 560px; margin-top: 10px; display: block; background: #000; border-radius: 6px; }
+.media-player { width: 100%; background: #141414; border-radius: 10px; margin: 14px 0 20px; max-height: 480px; }
+.notice-banner { padding: 12px 18px; border-radius: 8px; margin-bottom: 18px; background: rgba(138,97,22,.1); border: 1px solid rgba(138,97,22,.35); color: #7a5612; font-size: 13px; }
+.notice-banner.reject { background: rgba(168,50,45,.08); border-color: rgba(168,50,45,.3); color: #a8322d; }
+.poet-pick-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; max-height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.poet-pick-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; background: #fafafa; font-size: 13px; }
+.tag-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(44,74,82,.08); color: #2c4a52; border-radius: 16px; padding: 4px 12px; font-size: 12px; margin: 3px 4px 3px 0; }
+.comment-list { list-style: none; padding: 0; margin: 0; }
+.comment-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.comment-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.inline-form { display: inline; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.table-action { background: none; border: 0; cursor: pointer; font-family: inherit; }

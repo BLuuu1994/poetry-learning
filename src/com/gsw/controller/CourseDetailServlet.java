@@ -30,14 +30,33 @@ public class CourseDetailServlet extends HttpServlet {
         User user = session == null ? null : (User) session.getAttribute("loginUser");
         Long userId = user == null ? null : user.getId();
         Course course = id > 0 ? courseService.detail(id, userId) : null;
-        if (course == null || !"PUBLISHED".equals(course.getStatus())) {
+        boolean isOwnerOrAdmin = user != null && course != null
+                && ("ADMIN".equals(user.getRole()) || course.getTeacherId() == user.getId());
+        if (course == null || (!course.isPubliclyVisible() && !isOwnerOrAdmin)) {
             resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
-            req.setAttribute("errorMsg", "未找到对应的课程");
+            req.setAttribute("errorMsg", "未找到对应的课程，或课程尚未通过审核上线");
             req.getRequestDispatcher("/WEB-INF/jsp/error.jsp").forward(req, resp);
             return;
         }
-        courseService.incrementView(id);
+        boolean preview = !course.isPubliclyVisible();
+        if (!preview) {
+            @SuppressWarnings("unchecked")
+            java.util.Set<Integer> viewed = session != null ? (java.util.Set<Integer>) session.getAttribute("viewedCourseIds") : null;
+            if (viewed == null) {
+                viewed = new java.util.HashSet<>();
+                if (session != null) session.setAttribute("viewedCourseIds", viewed);
+            }
+            if (!viewed.contains(id)) {
+                courseService.incrementView(id);
+                viewed.add(id);
+            }
+        }
         List<Poem> poems = poemService.findByCourse(id);
+        List<com.gsw.bean.CourseComment> comments = new com.gsw.dao.impl.CommentDaoImpl().findApprovedByCourse(id, 100);
+        req.setAttribute("isPreview", preview);
+        req.setAttribute("comments", comments);
+        req.setAttribute("commentCount", comments.size());
+        req.setAttribute("loggedIn", user != null);
         req.setAttribute("course", course);
         req.setAttribute("coursePoems", poems);
         req.setAttribute("activeNav", "course");

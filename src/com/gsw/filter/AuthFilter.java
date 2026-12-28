@@ -28,7 +28,14 @@ import javax.servlet.http.HttpSession;
 public class AuthFilter implements Filter {
 
     private static final Set<String> PROTECTED = new HashSet<>(
-            Arrays.asList("/mine", "/teacher", "/favorite", "/note"));
+            Arrays.asList("/mine", "/teacher", "/favorite", "/note", "/admin", "/comment"));
+
+    private boolean isProtected(String path) {
+        for (String p : PROTECTED) {
+            if (path.equals(p) || path.startsWith(p + "/")) return true;
+        }
+        return false;
+    }
 
     private final UserService userService = new UserServiceImpl();
 
@@ -66,7 +73,7 @@ public class AuthFilter implements Filter {
             if (token != null) WebUtil.clearTokenCookie(request, response);
         }
 
-        if (PROTECTED.contains(path) && user == null) {
+        if (isProtected(path) && user == null) {
             String query = request.getQueryString();
             String target = query == null ? uri : uri + "?" + query;
             String redirect = URLEncoder.encode(target, "UTF-8");

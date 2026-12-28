@@ -22,4 +22,10 @@ public interface PoemDao {
     Map<String, Integer> countByGenre(String scope, String book);
     Map<String, Integer> countByStage(String scope, String book);
     int countByScope(String scope);
+    List<Poem> findForAdmin(String keyword, Integer status, int limit, int offset);
+    long countForAdmin(String keyword, Integer status);
+    Poem findAnyById(int id);
+    void updateAdminContent(int id, String title, String famousLine, String translation, String appreciation, String background, String searchText);
+    void updateStatus(int id, int status);
+    long countByStatus(int status);
 }

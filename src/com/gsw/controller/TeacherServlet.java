@@ -32,8 +32,9 @@ public class TeacherServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         User user = currentUser(req);
         if (!canManage(user)) {
-            WebUtil.flash(req, "教师工作台仅对教师与管理员开放", "error");
-            resp.sendRedirect(req.getContextPath() + "/home");
+            resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            req.setAttribute("forbiddenMsg", "教师工作台仅对教师与管理员开放，学生账号可前往「我的学习」查看进度");
+            req.getRequestDispatcher("/WEB-INF/jsp/403.jsp").forward(req, resp);
             return;
         }
         List<Course> courses;
@@ -43,14 +44,20 @@ public class TeacherServlet extends HttpServlet {
             courses = courseService.findByTeacher(user.getId(), user.getId());
         }
         int published = 0;
+        int pending = 0;
+        int rejected = 0;
         int totalView = 0;
         for (Course c : courses) {
-            if ("PUBLISHED".equals(c.getStatus())) published++;
+            if (c.isPubliclyVisible()) published++;
+            if ("PENDING".equals(c.getAuditStatus()) && "PUBLISHED".equals(c.getStatus())) pending++;
+            if ("REJECTED".equals(c.getAuditStatus())) rejected++;
             totalView += c.getViewCount();
         }
         req.setAttribute("courses", courses);
         req.setAttribute("courseCount", courses.size());
         req.setAttribute("publishedCount", published);
+        req.setAttribute("pendingCount", pending);
+        req.setAttribute("rejectedCount", rejected);
         req.setAttribute("totalView", totalView);
         req.setAttribute("activeNav", "teacher");
         req.setAttribute("pageTitle", "教师工作台 · 诗词讲堂");
@@ -61,27 +68,26 @@ public class TeacherServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         User user = currentUser(req);
         if (!canManage(user)) {
-            WebUtil.flash(req, "无权执行该操作", "error");
-            resp.sendRedirect(req.getContextPath() + "/home");
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
         String action = WebUtil.param(req, "action");
         int courseId = WebUtil.intParam(req, "courseId", 0);
-        if ("status".equals(action) && courseId > 0) {
-            String status = WebUtil.param(req, "status");
-            if (!"PUBLISHED".equals(status) && !"OFFLINE".equals(status) && !"DRAFT".equals(status)) {
-                WebUtil.flash(req, "非法的课程状态", "error");
-                resp.sendRedirect(req.getContextPath() + "/teacher");
-                return;
+        try {
+            if ("status".equals(action) && courseId > 0) {
+                String status = WebUtil.param(req, "status");
+                courseService.changeStatusByTeacher(user, courseId, action, status);
+                String msg = "OFFLINE".equals(status) ? "课程已下架" : ("DRAFT".equals(status) ? "已转为草稿（前台不可见）" : "已提交审核，管理员审核通过后将公开展示");
+                WebUtil.flash(req, msg, "success");
+            } else if ("delete".equals(action) && courseId > 0) {
+                String confirmTitle = WebUtil.param(req, "confirmTitle");
+                courseService.deleteCourseByTeacher(user, courseId, confirmTitle);
+                WebUtil.flash(req, "课程及其关联内容已删除", "success");
+            } else {
+                WebUtil.flash(req, "未知的操作类型", "error");
             }
-            Course course = courseService.detail(courseId, null);
-            if (course == null || (!"ADMIN".equals(user.getRole()) && course.getTeacherId() != user.getId())) {
-                WebUtil.flash(req, "无权操作该课程", "error");
-                resp.sendRedirect(req.getContextPath() + "/teacher");
-                return;
-            }
-            courseService.updateStatus(courseId, status);
-            WebUtil.flash(req, "课程状态已更新为「" + ("PUBLISHED".equals(status) ? "已发布" : ("OFFLINE".equals(status) ? "已下架" : "草稿")) + "」", "success");
+        } catch (IllegalArgumentException e) {
+            WebUtil.flash(req, e.getMessage(), "error");
         }
         resp.sendRedirect(req.getContextPath() + "/teacher");
     }

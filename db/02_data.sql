@@ -286,3 +286,13 @@ INSERT INTO answer_record (user_id, question_id, paper_no, user_answer, is_corre
 
 SELECT '=== 演示数据完成 ===' AS msg;
 SELECT (SELECT COUNT(*) FROM poem) AS poem_count, (SELECT COUNT(*) FROM poem_line) AS line_count, (SELECT COUNT(*) FROM course) AS course_count, (SELECT COUNT(*) FROM question) AS question_count, (SELECT COUNT(*) FROM sys_user) AS user_count;
+
+-- 课程初始种子视为已通过内容审核（新上传课程默认 PENDING）
+UPDATE course SET audit_status = 'APPROVED', audit_remark = '初始种子课程默认通过' WHERE audit_status = 'PENDING';
+
+-- 敏感词库初始数据（level 1 替换为＊；level 2 直接拦截提交）
+TRUNCATE TABLE sensitive_word;
+INSERT INTO sensitive_word (word, level) VALUES
+('傻逼', 1), ('傻X', 1), ('妈的', 1), ('脑残', 1), ('垃圾广告', 1),
+('赌博网站', 2), ('钓鱼网站', 2), ('非法集资', 2);
+

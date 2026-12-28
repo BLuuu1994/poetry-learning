@@ -15,6 +15,9 @@ public interface UserTokenDao {
     /** 注销指定令牌 */
     void delete(String tokenHash);
 
+    /** 注销指定用户的全部令牌（账号禁用时调用） */
+    void deleteByUserId(long userId);
+
     /** 清理已过期令牌 */
     int deleteExpired();
 }

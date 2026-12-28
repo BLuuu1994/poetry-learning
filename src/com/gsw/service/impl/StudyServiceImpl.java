@@ -21,6 +21,7 @@ public class StudyServiceImpl implements StudyService {
     private final NoteDao noteDao = new NoteDaoImpl();
     private final LearningDao learningDao = new LearningDaoImpl();
     private final AnswerDao answerDao = new AnswerDaoImpl();
+    private final com.gsw.service.SensitiveWordService wordService = new com.gsw.service.SensitiveWordService();
 
     @Override
     public boolean toggleFavorite(long userId, String targetType, int targetId) {
@@ -42,14 +43,15 @@ public class StudyServiceImpl implements StudyService {
         if (content == null || content.trim().isEmpty()) {
             throw new IllegalArgumentException("笔记内容不能为空");
         }
-        if (content.length() > 2000) {
+        String cleaned = wordService.checkAndClean(content.trim());
+        if (cleaned.length() > 2000) {
             throw new IllegalArgumentException("笔记内容不能超过 2000 字");
         }
         Note n = new Note();
         n.setUserId(userId);
         n.setPoemId(poemId);
         n.setQuote(quote == null ? null : quote.trim());
-        n.setContent(content.trim());
+        n.setContent(cleaned);
         n.setIsPublic(isPublic ? 1 : 0);
         n.setAuditStatus("PENDING");
         noteDao.insert(n);
@@ -62,6 +64,15 @@ public class StudyServiceImpl implements StudyService {
         double progress = Math.round(pos * 10000.0 / totalLines) / 100.0;
         boolean finished = pos >= totalLines;
         learningDao.upsert(userId, "POEM", poemId, progress, pos, 30, finished);
+    }
+
+    @Override
+    public void recordCourseProgress(long userId, int courseId, int positionSec, int durationSec) {
+        if (courseId <= 0 || durationSec <= 0) return;
+        int pos = Math.max(0, positionSec);
+        double progress = Math.min(100.0, Math.round(pos * 1000.0 / durationSec) / 10.0);
+        boolean finished = pos >= durationSec * 0.9;
+        learningDao.upsert(userId, "COURSE", courseId, progress, pos, 10, finished);
     }
 
     @Override

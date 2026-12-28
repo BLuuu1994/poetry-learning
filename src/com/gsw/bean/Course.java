@@ -16,6 +16,14 @@ public class Course {
     private String status;
     private int sortNo;
     private int progress;
+    private String videoPath;
+    private String audioPath;
+    private String textbookEdition;
+    private String searchText;
+    private String auditStatus;
+    private String auditRemark;
+    private Long auditedBy;
+    private java.util.Date auditedAt;
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -74,5 +82,40 @@ public class Course {
         if ("DRAFT".equals(status)) return "草稿";
         if ("OFFLINE".equals(status)) return "已下架";
         return status;
+    }
+
+    public String getVideoPath() { return videoPath; }
+    public void setVideoPath(String videoPath) { this.videoPath = videoPath; }
+    public String getAudioPath() { return audioPath; }
+    public void setAudioPath(String audioPath) { this.audioPath = audioPath; }
+    public String getTextbookEdition() { return textbookEdition; }
+    public void setTextbookEdition(String textbookEdition) { this.textbookEdition = textbookEdition; }
+    public String getSearchText() { return searchText; }
+    public void setSearchText(String searchText) { this.searchText = searchText; }
+    public String getAuditStatus() { return auditStatus; }
+    public void setAuditStatus(String auditStatus) { this.auditStatus = auditStatus; }
+    public String getAuditRemark() { return auditRemark; }
+    public void setAuditRemark(String auditRemark) { this.auditRemark = auditRemark; }
+    public Long getAuditedBy() { return auditedBy; }
+    public void setAuditedBy(Long auditedBy) { this.auditedBy = auditedBy; }
+    public java.util.Date getAuditedAt() { return auditedAt; }
+    public void setAuditedAt(java.util.Date auditedAt) { this.auditedAt = auditedAt; }
+
+    public boolean isPubliclyVisible() {
+        return "PUBLISHED".equals(status) && "APPROVED".equals(auditStatus);
+    }
+
+    public String getAuditStatusLabel() {
+        if ("APPROVED".equals(auditStatus)) return "审核通过";
+        if ("REJECTED".equals(auditStatus)) return "审核驳回";
+        if ("PENDING".equals(auditStatus)) return "待审核";
+        return auditStatus == null ? "待审核" : auditStatus;
+    }
+
+    /** 组合展示状态：审核优先级高于上下架状态，方便教师理解为何未上线 */
+    public String getDisplayStatusLabel() {
+        if ("REJECTED".equals(auditStatus)) return "审核驳回";
+        if ("PUBLISHED".equals(status) && !"APPROVED".equals(auditStatus)) return "待审核";
+        return getStatusLabel();
     }
 }

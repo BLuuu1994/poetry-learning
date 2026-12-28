@@ -139,6 +139,7 @@
                     <c:choose>
                         <c:when test="${loggedIn}">
                             <form action="${ctx}/favorite" method="post" style="margin:0">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                                 <input type="hidden" name="targetType" value="POEM">
                                 <input type="hidden" name="targetId" value="${poem.id}">
                                 <input type="hidden" name="redirect" value="${ctx}/detail?id=${poem.id}">
@@ -174,10 +175,14 @@
                 <c:choose>
                     <c:when test="${loggedIn}">
                         <form class="note-writer" action="${ctx}/note" method="post">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                             <input type="hidden" name="poemId" value="${poem.id}">
                             <input type="hidden" name="redirect" value="${ctx}/detail?id=${poem.id}">
                             <label for="noteContent">为这一篇写一条笔记</label>
                             <textarea id="noteContent" name="content" maxlength="2000" placeholder="写下你的理解，不超过 2000 字"></textarea>
+                            <label style="font-weight:normal;font-size:12px;display:flex;align-items:center;gap:6px;margin:6px 0">
+                                <input type="checkbox" name="isPublic" value="1" style="width:auto"> 公开分享这条笔记（经管理员审核通过后展示）
+                            </label>
                             <button class="btn btn-primary" type="submit">保存笔记</button>
                         </form>
                     </c:when>
@@ -187,6 +192,19 @@
                         </div>
                     </c:otherwise>
                 </c:choose>
+                <c:if test="${not empty publicNotes}">
+                    <div style="margin-top:18px">
+                        <h4 style="font-size:14px;margin-bottom:8px">学友公开笔记（已通过审核）</h4>
+                        <ul class="comment-list">
+                            <c:forEach var="pn" items="${publicNotes}">
+                                <li class="comment-item">
+                                    <div class="comment-meta"><c:out value="${pn.userName}"/> 分享<c:if test="${not empty pn.quote}"> · 引用「<c:out value="${pn.quote}"/>」</c:if></div>
+                                    <div><c:out value="${pn.content}"/></div>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </div>
+                </c:if>
             </div>
 
             <c:if test="${not empty relatedCourses}">

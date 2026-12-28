@@ -113,4 +113,105 @@ public class UserDaoImpl implements UserDao {
             DbUtil.close(conn, ps);
         }
     }
+
+    private String adminWhere(String role, Integer status, String keyword, java.util.List<Object> params) {
+        StringBuilder w = new StringBuilder(" WHERE 1=1 ");
+        if (role != null && !role.isEmpty()) {
+            w.append(" AND role = ? ");
+            params.add(role);
+        }
+        if (status != null) {
+            w.append(" AND status = ? ");
+            params.add(status);
+        }
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            w.append(" AND (username LIKE ? OR nickname LIKE ? OR email LIKE ?) ");
+            String like = "%" + keyword.trim() + "%";
+            params.add(like);
+            params.add(like);
+            params.add(like);
+        }
+        return w.toString();
+    }
+
+    @Override
+    public java.util.List<User> findForAdmin(String role, Integer status, String keyword, int limit, int offset) {
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        String w = adminWhere(role, status, keyword, params);
+        params.add(limit);
+        params.add(offset);
+        String sql = "SELECT * FROM sys_user " + w + " ORDER BY id DESC LIMIT ? OFFSET ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        java.util.List<User> list = new java.util.ArrayList<>();
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            while (rs.next()) list.add(map(rs));
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询用户列表失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public long countForAdmin(String role, Integer status, String keyword) {
+        java.util.List<Object> params = new java.util.ArrayList<>();
+        String w = adminWhere(role, status, keyword, params);
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement("SELECT COUNT(*) FROM sys_user " + w);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计用户失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    @Override
+    public void updateStatus(long id, int status) {
+        String sql = "UPDATE sys_user SET status = ? WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, status);
+            ps.setLong(2, id);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新用户状态失败", e);
+        } finally {
+            DbUtil.close(conn, ps);
+        }
+    }
+
+    @Override
+    public long countByStatus(int status) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement("SELECT COUNT(*) FROM sys_user WHERE status = ?");
+            ps.setInt(1, status);
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计用户状态失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
 }

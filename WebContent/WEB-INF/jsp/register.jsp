@@ -21,6 +21,7 @@
             </div>
 
             <form class="auth-panel is-active" action="${ctx}/register" method="post" novalidate>
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                 <c:if test="${not empty error}">
                     <div class="form-error"><c:out value="${error}"/></div>
                 </c:if>

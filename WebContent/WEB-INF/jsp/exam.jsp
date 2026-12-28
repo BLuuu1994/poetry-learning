@@ -30,6 +30,7 @@
             </c:when>
             <c:otherwise>
                 <form id="examForm" action="${ctx}/exam" method="post" novalidate data-submitted="${not empty examResult}">
+                            <input type="hidden" name="_csrf" value="${_csrf}"/>
                     <input type="hidden" name="poemId" value="${poem.id}">
 
                     <c:if test="${not empty examResult}">
