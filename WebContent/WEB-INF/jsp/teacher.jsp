@@ -19,6 +19,7 @@
             <span class="menu-note">教学管理</span>
             <a href="${ctx}/teacher" class="is-active">课程管理 <span>${courseCount}</span></a>
             <a href="${ctx}/teacher/edit">+ 新建课程</a>
+            <a href="${ctx}/teacher/grade">简答题批阅 <span>${pendingEssayCount}</span></a>
             <a href="${ctx}/course">查看前台课程</a>
             <span class="menu-note">快捷入口</span>
             <c:if test="${sessionScope.loginUser.role eq 'ADMIN'}"><a href="${ctx}/admin">进入管理后台</a></c:if>
@@ -35,7 +36,10 @@
 
             <div class="console-head">
                 <h2>我的课程</h2>
-                <a class="btn btn-primary" href="${ctx}/teacher/edit">+ 新建课程 / 上传视频</a>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                    <a class="btn btn-ghost" href="${ctx}/teacher/grade">简答题批阅<c:if test="${pendingEssayCount > 0}">（${pendingEssayCount}）</c:if></a>
+                    <a class="btn btn-primary" href="${ctx}/teacher/edit">+ 新建课程 / 上传视频</a>
+                </div>
             </div>
 
             <c:choose>

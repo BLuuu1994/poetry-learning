@@ -45,8 +45,15 @@
 ```bash
 mysql -uroot -p gsw_db < db/03_upgrade_video_admin.sql
 mysql -uroot -p gsw_db < db/04_upgrade_redlines.sql
+mysql -uroot -p gsw_db < db/05_upgrade_experience.sql
+# 可选但强烈建议：ngram 中文全文索引，开启名句正文毫秒级搜索
+mysql -uroot -p gsw_db < db/06_fulltext_search.sql
 ```
-两个升级脚本均幂等、不删除业务数据：`03` 补齐课程审核字段并保留存量课程可见性；`04` 为 `sys_user` 补齐 `textbook_edition`、`study_goal`（注册七类组件落库字段），为 `answer_record` 增加 `(paper_no, question_id)` 唯一索引兜底防重复交卷。全新安装可直接执行 `01_create.sql` + `02_data.sql`。
+升级脚本均幂等、不删除业务数据（可重复执行）：
+- `03` 补齐课程审核字段并保留存量课程可见性；`04` 为 `sys_user` 补齐 `textbook_edition`、`study_goal`，为 `answer_record` 增加 `(paper_no, question_id)` 唯一索引兜底防重复交卷。
+- `05` 为 `answer_record` 增加简答题批阅字段（`essay_score`、`teacher_comment`、`graded_by`、`graded_at`），新建背诵目标计划表 `study_plan` 与学习打卡热力表 `learning_daily`（并从历史答题记录回填）。
+- `06` 在 `poem(search_text)` 上建立 MySQL `ngram` 中文全文索引 `ft_poem_search`（幂等检测）。在 37 万篇规模下首次建索引约需 30–60 秒（一次性操作）；**不执行 `06` 系统也可正常运行**，自动降级为仅扫描篇名/名句/作者的轻量检索（不扫 `search_text` 大字段，单字关键词同样走该降级路径）。
+- 全新安装可直接执行 `01_create.sql`（已包含 V4 新表与新列）+ `02_data.sql`，再按需执行 `06`。
 
 ## 用户使用红线与缺陷修复（V3）
 以下红线均在**服务端强制执行**（页面同步提供 `/rules`《用户使用红线公约》说明页）：
@@ -57,15 +64,25 @@ mysql -uroot -p gsw_db < db/04_upgrade_redlines.sql
 - **内容与数据卫生**：`HomeServlet` 每日一诗按日期在在线诗文中轮换（不再写死 ID 13，全部下架时优雅 404）；诗文/课程详情浏览量在同一会话内去重，防刷新刷量；`Cookie` 在 HTTPS 下自动带 `Secure`，`context.xml` 配置 `SameSite=Lax`；公共二次确认弹窗 `confirm_modal.jspf` 替代原生弹窗。
 - **容器/角色红线**：公开注册不可获得管理权限；教师未公开课程仅本人与管理员可见；孤儿附件仅上传者与管理员可访问；用户头像（AVATAR）公开可读且只能经图片白名单上传。
 
+## 学习体验亮点（V4）
+- **智能搜索与联想（`/search`）**：
+  - 全局页头 + 首页搜索框支持 300ms 防抖联想下拉（`GET /search?method=suggest&q=`，≥2 字触发、最多 8 条、键盘上下选择、回车直达、Esc 关闭，纯 `textContent` 渲染防 XSS）。
+  - 结果页支持诗文 / 公开课程双标签、朝代/体裁/学段筛选、相关度排序（标题精确 > 标题前缀 > 名句 > 作者 > 全文相关度）与 `fn:escapeXml` 后再插 `<mark>` 的安全高亮；热门搜索词结合 `search_log` 与默认词，空关键词给热门引导、无结果给「原因说明 + 试试热搜 + 热门篇目」三段式兜底。
+  - **性能优化（ngram FULLTEXT）**：采用 `BOOLEAN MODE` 短语查询（`+"短语"` 要求所有词组连续命中），既避免自然语言模式把垃圾长词拆成「的词」造成假阳性，又纯走 `ft_poem_search` 索引（避免 `OR LIKE` 触发全表扫描）。实测 37 万篇规模下「关雎」搜索页整体 HTTP 耗时从原先 `LIKE '%kw%'` 扫 LOB 的 **9.79s 降到 0.03s**，联想接口从 **2.0s 降到约 4ms**；热门榜单走覆盖索引取主键再回表并加 10 分钟缓存。通配符 `%`/`_` 使用 `ESCAPE '!'` 转义，匿名用户不写搜索日志。
+- **句级朗读控制条与阅读偏好记忆**：诗文详情页每句配小喇叭单句朗读；底部吸底控制条支持播放/暂停、停止、上一句/下一句、倍速切换、跟读留白（按句长与倍速计算留白时长）与单句循环；逐句高亮并平滑滚动，切句/停止时通过 `sessionId` 作废旧回调防串句；注释显隐与字号（标准/大/特大）持久化在 `localStorage`（基于浏览器 `SpeechSynthesis`，无需外部 API）。
+- **错题重练闭环与考试防泄题**：
+  - 按“每道题最新一次作答（`MAX(id)`）”判定待攻克错题，重练答对自动移出；支持 `/exam?mode=wrong` 跨篇目重练、`poemId` 按篇筛选、简答题不混入。
+  - 重练交卷题目集由服务端实时重算（夹带未知题号被忽略），`paper_no` 以 `w` 开头区分；交卷首屏展示本轮成绩、我的答案、正确答案与解析，再次进入显示最新剩余错题或空态。
+  - **修复原 `exam.jsp` 未交卷即渲染解析的问题**：现在交卷前绝不输出参考答案与解析 DOM，交卷后才回填展示。
+- **教师简答题在线批阅（`/teacher/grade`）**：仅教师与管理员可访问；待批 / 已批分页切换，打分范围 0–20、评语 ≤480 字并经敏感词清洗；SQL 条件 `essay_score IS NULL` 保证重复/并发批阅不覆盖原分数；写 `operation_log` 留痕。学生在 `/mine#grades` 查看得分与评语及最近交卷批次。
+- **背诵目标计划与学习热力打卡**：详情页或 `/mine#plans` 可添加目标篇目与截止日期（限今天至 +365 天，进行中最多 50 个、同篇去重），本人操作隔离，可标记「已背熟」或重开并计算倒计时/逾期状态。`/mine` 顶部展示近 12 周（84 格）纯 CSS 学习热力图、连续学习天数（今天未学但昨天活跃则保留从昨天起的连续记录）与待攻克/已攻克错题统计。
+- **体验细节与修复**：收藏支持 AJAX 无刷新切换（带 CSRF 头，JS 失效时表单照常 PRG 提交；服务端校验诗文在线/课程公开防伪造 ID）；全局页头护眼纸色切换（CSS 变量 + head 内联脚本防刷新闪烁）；修复 `OnlineCounterListener` 在会话异常重复销毁后原子计数器变负、页脚出现“在线 -N 人”的 bug。
+
 ## 测试
-- `tests/UnitChecks.java`：纯 Java 断言测试（无外部依赖），覆盖 `UploadUtil`（扩展名/MIME/魔数/大小）、`RangeUtil`（边界/后缀/416 场景）、`PageBean`、`WebUtil.safeRedirect`、`Validator` 全字段校验与 `LoginRateLimiter` 锁定/解锁窗口。
-- `tests/e2e_smoke.py`：真实 Tomcat + MySQL 端到端 HTTP 集成测试（Python 标准库），覆盖上传拒绝 81MB 超限与伪装文件、视频播放 Range 206、课程送审与管理员审核、权限与 CSRF（含 `/exam`、`/register`、`/login`）、敏感词过滤与后台即时生效、评论/笔记审核、用户禁用、注册七类组件与绕过 JS 非法值拒绝、伪造头像/伪造角色拦截、交卷一次性 formToken 防重放与 ESSAY 不进错题本、登录失败锁定、浏览量防刷与全量 JSP 页面渲染。
+- `tests/UnitChecks.java`：**73 项**纯 Java 断言（无外部测试框架），覆盖 `UploadUtil`、`RangeUtil`、`PageBean`、`WebUtil.safeRedirect`、`Validator`、`LoginRateLimiter`、`StudyStatsUtil`（连续天数/目标日期边界/热力分级）、`StudyPlan` 标签、`OnlineCounterListener` 非负计数与 `PoemDaoImpl.toBooleanQuery` 清洗。
+- `tests/e2e_smoke.py`：**112 项**真实 Tomcat 9 + MySQL 8 端到端 HTTP 集成断言（Python 标准库），覆盖 V2 视频上传审核与后台管理、V3 安全红线与交卷幂等、以及 V4 全部亮点（搜索排序/高亮/耗时、无结果与联想、错题重练闭环、简答打分防覆盖、背诵计划越权隔离与去重、热力打卡等）。
 
 ## 部署注意（大文件上传）
 - 若前置 Nginx，请保持 `client_max_body_size 90m;`（已在 `deploy/nginx-gsw.conf` 配置）。
 - 建议将 Tomcat `conf/server.xml` 中 HTTP Connector 的 `maxSwallowSize` 调大（如 `-1` 或 `100000000`），确保超限时浏览器能完整收到友好错误提示而非连接被重置。
 - 数据库密码与上传路径支持环境变量覆盖：`GSW_DB_URL`、`GSW_DB_USERNAME`、`GSW_DB_PASSWORD`、`GSW_UPLOAD_DIR`，无需把真实密码写入仓库。
-
-## 测试
-- `tests/UnitChecks.java`：纯 Java 断言测试（无外部依赖），覆盖 `UploadUtil`（扩展名/MIME/魔数/大小）、`RangeUtil`（边界/后缀/416 场景）、`PageBean`、`WebUtil.safeRedirect` 等。
-- `tests/e2e_smoke.py`：端到端 HTTP 集成测试（Python 标准库），覆盖上传拒绝 81MB 超限与伪装文件、视频播放 Range 206、课程送审与管理员审核通过/驳回、权限与 CSRF、敏感词过滤与后台即时生效、评论/笔记审核、用户禁用等。

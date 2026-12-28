@@ -173,4 +173,48 @@ public class LearningDaoImpl implements LearningDao {
             DbUtil.close(conn, ps, rs);
         }
     }
+
+    @Override
+    public void touchDaily(long userId, int extraSeconds) {
+        String sql = "INSERT INTO learning_daily (user_id, stat_date, touch_count, learned_seconds) VALUES (?, CURDATE(), 1, ?) "
+                + "ON DUPLICATE KEY UPDATE touch_count = touch_count + 1, learned_seconds = learned_seconds + VALUES(learned_seconds)";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, userId);
+            ps.setInt(2, Math.max(0, extraSeconds));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            // 热力统计失败不阻断主业务流程
+        } finally {
+            DbUtil.close(conn, ps);
+        }
+    }
+
+    @Override
+    public Map<String, Integer> findDailyCounts(long userId, int days) {
+        String sql = "SELECT stat_date, touch_count FROM learning_daily WHERE user_id = ? "
+                + "AND stat_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY)";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        Map<String, Integer> map = new HashMap<>();
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setLong(1, userId);
+            ps.setInt(2, days);
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                map.put(rs.getDate(1).toLocalDate().toString(), rs.getInt(2));
+            }
+            return map;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询每日学习统计失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
 }

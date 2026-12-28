@@ -28,6 +28,7 @@ public class HomeServlet extends HttpServlet {
             return;
         }
         req.setAttribute("dailyPoem", daily);
+        req.setAttribute("hotKeywords", poemService.hotKeywords(6));
         req.setAttribute("activeNav", "home");
         req.setAttribute("pageTitle", "诗词讲堂 · 古诗文讲解学习");
         req.getRequestDispatcher("/WEB-INF/jsp/home.jsp").forward(req, resp);

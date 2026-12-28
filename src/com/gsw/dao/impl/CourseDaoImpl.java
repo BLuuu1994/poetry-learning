@@ -71,6 +71,54 @@ public class CourseDaoImpl implements CourseDao {
         }
     }
 
+    private static String escapeLike(String kw) {
+        return kw.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private static String searchCourseWhere(String keyword, List<Object> params) {
+        String like = "%" + escapeLike(keyword.trim()) + "%";
+        params.add(like); params.add(like);
+        return "c.title LIKE ? ESCAPE '!' OR c.summary LIKE ? ESCAPE '!'";
+    }
+
+    @Override
+    public List<Course> searchPublic(String keyword, int limit, int offset) {
+        List<Object> whereParams = new ArrayList<>();
+        String where = searchCourseWhere(keyword, whereParams);
+        // 外层子查询先算权重分页，避免对宽字段排序；占位顺序：CASE 1 个 → WHERE 2 个 → LIMIT/OFFSET
+        String prefix = escapeLike(keyword.trim()) + "%";
+        List<Object> params = new ArrayList<>();
+        params.add(prefix);
+        params.addAll(whereParams);
+        params.add(limit); params.add(offset);
+        String inner = "SELECT c.id, (CASE WHEN c.title LIKE ? ESCAPE '!' THEN 100 ELSE 30 END) AS rel_score "
+                + "FROM course c WHERE " + PUBLIC_ONLY + " AND (" + where + ") "
+                + "ORDER BY rel_score DESC, c.view_count DESC, c.id ASC LIMIT ? OFFSET ? ";
+        String sql = BASE_SELECT + " JOIN ( " + inner + " ) s ON s.id = c.id ORDER BY s.rel_score DESC, c.view_count DESC, c.id ASC";
+        return query(sql, params.toArray());
+    }
+
+    @Override
+    public long countSearchPublic(String keyword) {
+        List<Object> params = new ArrayList<>();
+        String where = searchCourseWhere(keyword, params);
+        String sql = "SELECT COUNT(*) FROM course c WHERE " + PUBLIC_ONLY + " AND (" + where + ")";
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (java.sql.SQLException e) {
+            throw new RuntimeException("统计课程搜索结果失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
     @Override
     public List<Course> findPublished(String stage) {
         return findPublished(stage, null);

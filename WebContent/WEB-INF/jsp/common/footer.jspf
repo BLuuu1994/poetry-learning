@@ -25,6 +25,8 @@
                 <h4>说明</h4>
                 <ul>
                     <li><a href="${ctx}/rules">使用红线公约</a></li>
+                    <li><a href="${ctx}/search">智能搜索</a></li>
+                    <li><a href="${ctx}/exam?mode=wrong">错题重练</a></li>
                     <li><a href="${ctx}/teacher">教师工作台</a></li>
                     <li><a href="${ctx}/mine">我的学习</a></li>
                     <li><a href="${ctx}/login">登录 / 注册</a></li>

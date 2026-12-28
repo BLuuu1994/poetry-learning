@@ -59,6 +59,238 @@ public class PoemDaoImpl implements PoemDao {
         return p;
     }
 
+    /** LIKE 通配符转义（配合 ESCAPE '!'），防止 %、_ 被当作任意匹配 */
+    static String escapeLike(String kw) {
+        return kw.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private String searchFilterSql(String dynasty, String genre, String stage, List<Object> params) {
+        StringBuilder sb = new StringBuilder();
+        if (dynasty != null && !dynasty.isEmpty()) {
+            sb.append(" AND p.dynasty_id = (SELECT id FROM dynasty WHERE name = ?) ");
+            params.add(dynasty);
+        }
+        if (genre != null && !genre.isEmpty()) {
+            sb.append(" AND p.genre_id = (SELECT id FROM genre WHERE name = ?) ");
+            params.add(genre);
+        }
+        if (stage != null && !stage.isEmpty()) {
+            sb.append(" AND p.grade_stage = ? ");
+            params.add(stage);
+        }
+        return sb.toString();
+    }
+
+    private List<Poem> queryList(String sql, List<Object> params) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        List<Poem> list = new ArrayList<>();
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            while (rs.next()) list.add(map(rs));
+            return list;
+        } catch (SQLException e) {
+            throw new RuntimeException("查询诗文失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    // 全文索引（ngram）可用性缓存：避免每次查询都查 information_schema
+    private static volatile boolean ftChecked = false;
+    private static volatile boolean ftAvailable = false;
+    private static volatile long ftCheckedAt = 0L;
+
+    /** 是否已建 ft_poem_search ngram 全文索引（5 分钟缓存一次检测结果） */
+    public static boolean isFullTextReady() {
+        long now = System.currentTimeMillis();
+        if (ftChecked && now - ftCheckedAt < 5 * 60_000L) return ftAvailable;
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        boolean ok = false;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement("SELECT COUNT(*) FROM information_schema.STATISTICS "
+                    + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'poem' AND INDEX_NAME = 'ft_poem_search' AND INDEX_TYPE = 'FULLTEXT'");
+            rs = ps.executeQuery();
+            ok = rs.next() && rs.getInt(1) > 0;
+        } catch (SQLException ignored) {
+            ok = false;
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+        ftAvailable = ok;
+        ftChecked = true;
+        ftCheckedAt = now;
+        return ok;
+    }
+
+    private static boolean useFullText(String kw) {
+        // 中文 1 个字小于 ngram_token_size=2，走篇名/名句/作者检索；全文索引未安装时也走该快速路径
+        return kw != null && kw.trim().length() >= 2 && isFullTextReady();
+    }
+
+    /**
+     * 将用户输入转为 BOOLEAN MODE 短语查询：
+     * 清洗布尔运算符特殊字符，按空白分词并以 +"短语1" +"短语2" 形式要求所有短语必须连续命中。
+     * 避免自然语言模式把「不存在的词xyz987654」拆成零散二元词（如「的词」）导致假阳性几十条结果。
+     */
+    public static String toBooleanQuery(String kw) {
+        String clean = kw.replace("\"", " ").replaceAll("[()+<>~*@\\\\\\[\\]]", " ").trim();
+        String[] parts = clean.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append("+\"").append(p).append("\"");
+        }
+        return sb.toString();
+    }
+
+    @Override
+    public List<Poem> searchRelevant(String keyword, String dynasty, String genre, String stage, int limit, int offset) {
+        String kw = keyword.trim();
+        String like = "%" + escapeLike(kw) + "%";
+        String prefix = escapeLike(kw) + "%";
+        boolean ft = useFullText(kw);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = searchFilterSql(dynasty, genre, stage, filterParams);
+
+        String caseSql = "CASE WHEN p.title = ? THEN 1000 WHEN p.title LIKE ? ESCAPE '!' THEN 600 "
+                + "WHEN p.famous_line LIKE ? ESCAPE '!' THEN 300 WHEN a.name LIKE ? ESCAPE '!' THEN 150 ELSE 0 END";
+        List<Object> ordered = new ArrayList<>();
+        String where;
+        if (ft) {
+            String bq = toBooleanQuery(kw);
+            String scoreSql = "(" + caseSql + " + MATCH(p.search_text) AGAINST (? IN BOOLEAN MODE) * 10)";
+            // search_text 已含「篇名 作者 正文 关键词」，WHERE 纯走 MATCH 才能命中 fulltext 索引（避免 OR LIKE 触发全表扫描）
+            // 占位顺序：CASE 4 个 → 权重 MATCH 1 个 → WHERE MATCH 1 个 → 筛选 → 分页
+            ordered.add(kw); ordered.add(prefix); ordered.add(like); ordered.add(like);
+            ordered.add(bq);
+            ordered.add(bq);
+            where = "p.status = 1 AND MATCH(p.search_text) AGAINST (? IN BOOLEAN MODE) ";
+            String inner = "SELECT p.id, " + scoreSql + " AS rel_score "
+                    + "FROM poem p JOIN author a ON p.author_id = a.id WHERE " + where + filterSql
+                    + "ORDER BY rel_score DESC, p.view_count DESC, p.id ASC LIMIT ? OFFSET ? ";
+            ordered.addAll(filterParams);
+            ordered.add(limit);
+            ordered.add(offset);
+            String sql = SELECT_COLS
+                    + "FROM (" + inner + ") t JOIN poem p ON p.id = t.id "
+                    + "JOIN author a ON p.author_id = a.id JOIN dynasty d ON p.dynasty_id = d.id "
+                    + "LEFT JOIN genre g ON p.genre_id = g.id ORDER BY t.rel_score DESC, p.view_count DESC, p.id ASC";
+            return queryList(sql, ordered);
+        } else {
+            // 无全文索引或单字关键词：仅在篇名/名句/作者上做行内 LIKE（绝不全表扫 search_text LOB，保证 <1s）
+            ordered.add(kw); ordered.add(prefix); ordered.add(like); ordered.add(like);
+            ordered.add(like); ordered.add(like); ordered.add(like);
+            where = "p.status = 1 AND (p.title LIKE ? ESCAPE '!' OR p.famous_line LIKE ? ESCAPE '!' OR a.name LIKE ? ESCAPE '!') ";
+            ordered.addAll(filterParams);
+            ordered.add(limit);
+            ordered.add(offset);
+            String inner = "SELECT p.id, " + caseSql + " AS rel_score "
+                    + "FROM poem p JOIN author a ON p.author_id = a.id WHERE " + where + filterSql
+                    + "ORDER BY rel_score DESC, p.view_count DESC, p.id ASC LIMIT ? OFFSET ? ";
+            String sql = SELECT_COLS
+                    + "FROM (" + inner + ") t JOIN poem p ON p.id = t.id "
+                    + "JOIN author a ON p.author_id = a.id JOIN dynasty d ON p.dynasty_id = d.id "
+                    + "LEFT JOIN genre g ON p.genre_id = g.id ORDER BY t.rel_score DESC, p.view_count DESC, p.id ASC";
+            return queryList(sql, ordered);
+        }
+    }
+
+    @Override
+    public long countSearchRelevant(String keyword, String dynasty, String genre, String stage) {
+        String kw = keyword.trim();
+        List<Object> params = new ArrayList<>();
+        String filterSql = searchFilterSql(dynasty, genre, stage, params);
+        String where;
+        if (useFullText(kw)) {
+            params = new ArrayList<>();
+            where = "p.status = 1 AND MATCH(p.search_text) AGAINST (? IN BOOLEAN MODE) ";
+            params.add(toBooleanQuery(kw));
+            List<Object> fp = new ArrayList<>();
+            filterSql = searchFilterSql(dynasty, genre, stage, fp);
+            params.addAll(fp);
+        } else {
+            params.add("%" + escapeLike(kw) + "%");
+            params.add("%" + escapeLike(kw) + "%");
+            params.add("%" + escapeLike(kw) + "%");
+            where = "p.status = 1 AND (p.title LIKE ? ESCAPE '!' OR p.famous_line LIKE ? ESCAPE '!' OR a.name LIKE ? ESCAPE '!') ";
+            List<Object> fp = new ArrayList<>();
+            filterSql = searchFilterSql(dynasty, genre, stage, fp);
+            params.addAll(fp);
+        }
+        String sql = "SELECT COUNT(*) FROM poem p JOIN author a ON p.author_id = a.id WHERE " + where + filterSql;
+        return queryCount(sql, params);
+    }
+
+    private long queryCount(String sql, List<Object> params) {
+        Connection conn = null;
+        PreparedStatement ps = null;
+        ResultSet rs = null;
+        try {
+            conn = DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            for (int i = 0; i < params.size(); i++) ps.setObject(i + 1, params.get(i));
+            rs = ps.executeQuery();
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new RuntimeException("统计诗文数量失败", e);
+        } finally {
+            DbUtil.close(conn, ps, rs);
+        }
+    }
+
+    /** 轻量列映射（联想下拉只需要标题/作者/名句等元数据，避免对大文本字段做无谓读取） */
+    private static final String LIGHT_COLS =
+            "SELECT p.id, p.title, p.author_id, a.name AS author_name, p.dynasty_id, d.name AS dynasty_name, "
+          + "p.genre_id, g.name AS genre_name, p.famous_line, p.grade_stage, p.textbook_edition, p.textbook_volume, "
+          + "p.unit_no, p.order_no, p.difficulty, p.view_count, p.status, "
+          + "NULL AS author_intro, NULL AS content, NULL AS translation, NULL AS appreciation, NULL AS background, NULL AS search_text "
+          + "FROM poem p JOIN author a ON p.author_id = a.id JOIN dynasty d ON p.dynasty_id = d.id "
+          + "LEFT JOIN genre g ON p.genre_id = g.id ";
+
+    @Override
+    public List<Poem> searchSuggest(String keyword, int limit) {
+        String kw = keyword.trim();
+        String prefix = escapeLike(kw) + "%";
+        List<Object> params = new ArrayList<>();
+        String inner;
+        if (useFullText(kw)) {
+            // 走 ngram 全文索引先取候选 id（不再对 37 万行做 %kw% 三列 OR 全表扫描），标题前缀优先
+            inner = "SELECT p.id FROM poem p WHERE p.status = 1 "
+                    + "AND MATCH(p.search_text) AGAINST (? IN BOOLEAN MODE) "
+                    + "ORDER BY (CASE WHEN p.title LIKE ? ESCAPE '!' THEN 0 ELSE 1 END), p.view_count DESC, p.id ASC LIMIT ?";
+            params.add(toBooleanQuery(kw)); params.add(prefix); params.add(limit);
+        } else {
+            // 无全文索引时只按标题前缀匹配（配合 LIMIT 提前截断，不读 LOB）
+            inner = "SELECT p.id FROM poem p WHERE p.status = 1 AND p.title LIKE ? ESCAPE '!' "
+                    + "ORDER BY p.view_count DESC, p.id ASC LIMIT ?";
+            params.add(prefix); params.add(limit);
+        }
+        String sql = LIGHT_COLS.replace("FROM poem p", "FROM ( " + inner + " ) t JOIN poem p ON p.id = t.id ")
+                + "ORDER BY (CASE WHEN p.title LIKE ? ESCAPE '!' THEN 0 ELSE 1 END), p.view_count DESC, p.id ASC";
+        params.add(prefix);
+        return queryList(sql, params);
+    }
+
+    @Override
+    public List<Poem> findHot(int limit) {
+        // 内层利用 (status, view_count) 索引只取 id（索引覆盖扫描不读大字段），外层按主键回表仅 6~20 行
+        String inner = "SELECT p.id FROM poem p WHERE p.status = 1 ORDER BY p.view_count DESC, p.id ASC LIMIT ?";
+        String sql = LIGHT_COLS.replace("FROM poem p", "FROM ( " + inner + " ) t JOIN poem p ON p.id = t.id ")
+                + "ORDER BY p.view_count DESC, p.id ASC";
+        List<Object> params = new ArrayList<>();
+        params.add(limit);
+        return queryList(sql, params);
+    }
+
     private String scopeClause(String scope) {
         if ("required".equals(scope)) return " AND p.textbook_edition IS NOT NULL ";
         if ("extend".equals(scope)) return " AND p.textbook_edition IS NULL ";

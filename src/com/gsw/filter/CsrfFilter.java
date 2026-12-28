@@ -77,7 +77,8 @@ public class CsrfFilter implements Filter {
                 || "/note".equals(path) || "/learning".equals(path)
                 || "/favorite".equals(path) || "/exam".equals(path)
                 || "/register".equals(path) || "/logout".equals(path)
-                || "/user".equals(path) || "/mine".equals(path);
+                || "/user".equals(path) || "/mine".equals(path)
+                || "/plan".equals(path);
     }
 
     static String resolveToken(HttpServletRequest req) {

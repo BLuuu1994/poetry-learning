@@ -29,6 +29,17 @@ public class StudyServiceImpl implements StudyService {
             favoriteDao.delete(userId, targetType, targetId);
             return false;
         }
+        // 防伪造 ID 收藏不存在的篇目/课程或越权收藏未过审内容
+        if ("POEM".equals(targetType)) {
+            if (new com.gsw.dao.impl.PoemDaoImpl().findById(targetId) == null) {
+                throw new IllegalArgumentException("该诗文不存在或已下架，无法收藏");
+            }
+        } else if ("COURSE".equals(targetType)) {
+            com.gsw.bean.Course c = new com.gsw.dao.impl.CourseDaoImpl().findById(targetId);
+            if (c == null || !c.isPubliclyVisible()) {
+                throw new IllegalArgumentException("该课程未公开或不存在，无法收藏");
+            }
+        }
         favoriteDao.insert(userId, targetType, targetId);
         return true;
     }
@@ -64,6 +75,7 @@ public class StudyServiceImpl implements StudyService {
         double progress = Math.round(pos * 10000.0 / totalLines) / 100.0;
         boolean finished = pos >= totalLines;
         learningDao.upsert(userId, "POEM", poemId, progress, pos, 30, finished);
+        learningDao.touchDaily(userId, 0);
     }
 
     @Override
@@ -73,6 +85,7 @@ public class StudyServiceImpl implements StudyService {
         double progress = Math.min(100.0, Math.round(pos * 1000.0 / durationSec) / 10.0);
         boolean finished = pos >= durationSec * 0.9;
         learningDao.upsert(userId, "COURSE", courseId, progress, pos, 10, finished);
+        learningDao.touchDaily(userId, 0);
     }
 
     @Override
@@ -100,7 +113,91 @@ public class StudyServiceImpl implements StudyService {
 
     @Override
     public int wrongCount(long userId) { return answerDao.countWrongByUser(userId); }
+    @Override
+    public int totalWrongAttempts(long userId) { return answerDao.countTotalWrongAttempts(userId); }
+    @Override
+    public int conqueredWrongCount(long userId) { return answerDao.countConqueredWrong(userId); }
 
     @Override
     public int favoriteCount(long userId) { return favoriteDao.countByUser(userId); }
+
+    private final com.gsw.dao.StudyPlanDao planDao = new com.gsw.dao.impl.StudyPlanDaoImpl();
+
+    @Override
+    public long addStudyPlan(long userId, int poemId, String targetDateStr) {
+        if (poemId <= 0) throw new IllegalArgumentException("请选择要背诵的诗文");
+        java.time.LocalDate target;
+        try {
+            target = java.time.LocalDate.parse(targetDateStr == null ? "" : targetDateStr.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new IllegalArgumentException("截止日期格式不正确，请使用 YYYY-MM-DD");
+        }
+        java.time.LocalDate today = java.time.LocalDate.now();
+        String dateErr = com.gsw.util.StudyStatsUtil.validateTargetDate(target, today);
+        if (dateErr != null) throw new IllegalArgumentException(dateErr);
+        if (new com.gsw.dao.impl.PoemDaoImpl().findById(poemId) == null) {
+            throw new IllegalArgumentException("该诗文不存在或已下架");
+        }
+        if (planDao.countDoing(userId) >= com.gsw.util.StudyStatsUtil.MAX_ACTIVE_PLANS) {
+            throw new IllegalArgumentException("进行中的背诵计划最多 " + com.gsw.util.StudyStatsUtil.MAX_ACTIVE_PLANS + " 个，请先完成一些计划");
+        }
+        if (planDao.existsDoing(userId, poemId)) {
+            throw new IllegalArgumentException("这篇诗文已在你的背诵计划中，无需重复添加");
+        }
+        com.gsw.bean.StudyPlan p = new com.gsw.bean.StudyPlan();
+        p.setUserId(userId);
+        p.setPoemId(poemId);
+        p.setTargetDate(java.sql.Date.valueOf(target));
+        long id = planDao.insert(p);
+        if (id <= 0) throw new IllegalArgumentException("保存背诵计划失败，请稍后重试");
+        return id;
+    }
+
+    @Override
+    public boolean finishPlanByOwner(long userId, long planId) {
+        if (planId <= 0) return false;
+        return planDao.updateStatusOwn(planId, userId, "DONE");
+    }
+
+    @Override
+    public boolean reopenPlanByOwner(long userId, long planId) {
+        if (planId <= 0) return false;
+        if (planDao.countDoing(userId) >= com.gsw.util.StudyStatsUtil.MAX_ACTIVE_PLANS) {
+            throw new IllegalArgumentException("进行中的背诵计划已达上限 " + com.gsw.util.StudyStatsUtil.MAX_ACTIVE_PLANS);
+        }
+        return planDao.updateStatusOwn(planId, userId, "DOING");
+    }
+
+    @Override
+    public List<com.gsw.bean.StudyPlan> plans(long userId) { return planDao.findByUser(userId, 60); }
+
+    @Override
+    public boolean hasActivePlan(long userId, int poemId) { return planDao.existsDoing(userId, poemId); }
+
+    @Override
+    public int doingPlanCount(long userId) { return planDao.countDoing(userId); }
+
+    @Override
+    public List<com.gsw.util.StudyStatsUtil.HeatCell> heatmap(long userId, int days) {
+        int safeDays = days <= 0 ? 84 : Math.min(84, Math.max(7, days));
+        return com.gsw.util.StudyStatsUtil.buildHeatmap(learningDao.findDailyCounts(userId, safeDays - 1), java.time.LocalDate.now(), safeDays);
+    }
+
+    @Override
+    public int currentStreak(long userId) {
+        return com.gsw.util.StudyStatsUtil.currentStreak(activeDateSet(userId, 400), java.time.LocalDate.now());
+    }
+
+    @Override
+    public int activeDaysTotal(long userId) {
+        return activeDateSet(userId, 3650).size();
+    }
+
+    private java.util.Set<java.time.LocalDate> activeDateSet(long userId, int days) {
+        java.util.Set<java.time.LocalDate> dates = new java.util.HashSet<>();
+        for (String key : learningDao.findDailyCounts(userId, days).keySet()) {
+            try { dates.add(java.time.LocalDate.parse(key)); } catch (Exception ignored) {}
+        }
+        return dates;
+    }
 }

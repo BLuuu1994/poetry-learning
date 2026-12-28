@@ -8,20 +8,21 @@
         <div class="portal-copy">
             <h1 id="homeTitle">读一首古诗，<br>知其<span class="accent">所以然</span>。</h1>
             <p class="portal-sub">先秦至南北朝的古典诗歌学习站。首页只做一件事：帮你找到要去的专区。</p>
-            <form class="search-large" action="${ctx}/library" method="get" role="search">
-                <input type="search" name="keyword" placeholder="搜篇名、作者或名句，如「关关雎鸠」" autocomplete="off" aria-label="搜索诗文">
-                <button type="submit" aria-label="开始检索">
-                    检索
-                    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
-                </button>
-            </form>
+            <div class="home-search-wrap" style="position:relative">
+                <form class="search-large" action="${ctx}/search" method="get" role="search">
+                    <input type="search" name="q" maxlength="50" placeholder="搜篇名、作者或名句，如「无边落木萧萧下」" autocomplete="off" data-suggest-input aria-label="搜索诗文">
+                    <button type="submit" aria-label="开始检索">
+                        检索
+                        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                    </button>
+                </form>
+                <div class="suggest-dropdown" data-suggest-list role="listbox" hidden></div>
+            </div>
             <div class="hot-words">
                 <span>热门</span>
-                <a href="${ctx}/library?keyword=关雎">关雎</a>
-                <a href="${ctx}/library?keyword=木兰辞">木兰辞</a>
-                <a href="${ctx}/library?keyword=敕勒歌">敕勒歌</a>
-                <a href="${ctx}/library?keyword=长歌行">长歌行</a>
-                <a href="${ctx}/library?keyword=离骚">离骚</a>
+                <c:forEach var="k" items="${hotKeywords}">
+                    <a href="<c:url value='/search'><c:param name='q' value='${k}'/></c:url>"><c:out value="${k}"/></a>
+                </c:forEach>
             </div>
         </div>
 

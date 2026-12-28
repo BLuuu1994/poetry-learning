@@ -26,4 +26,26 @@ public class SearchLogDaoImpl implements SearchLogDao {
             DbUtil.close(conn, ps);
         }
     }
+
+    @Override
+    public java.util.List<String> hotKeywords(int limit) {
+        String sql = "SELECT keyword FROM search_log WHERE keyword IS NOT NULL AND keyword <> '' "
+                + "GROUP BY keyword ORDER BY COUNT(*) DESC, MAX(id) DESC LIMIT ?";
+        java.sql.Connection conn = null;
+        PreparedStatement ps = null;
+        java.sql.ResultSet rs = null;
+        java.util.List<String> list = new java.util.ArrayList<>();
+        try {
+            conn = com.gsw.util.DbUtil.getConnection();
+            ps = conn.prepareStatement(sql);
+            ps.setInt(1, limit);
+            rs = ps.executeQuery();
+            while (rs.next()) list.add(rs.getString(1));
+        } catch (SQLException e) {
+            // 热词查询失败时返回空列表，由上层兜底
+        } finally {
+            com.gsw.util.DbUtil.close(conn, ps, rs);
+        }
+        return list;
+    }
 }

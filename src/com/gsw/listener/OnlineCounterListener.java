@@ -31,7 +31,8 @@ public class OnlineCounterListener implements ServletContextListener, HttpSessio
 
     @Override
     public void sessionDestroyed(HttpSessionEvent se) {
-        int n = Math.max(0, counter.decrementAndGet());
+        // 底层计数器同样保持 >=0，避免多减后新会话 +1 把负数写回页面
+        int n = counter.updateAndGet(v -> v > 0 ? v - 1 : 0);
         se.getSession().getServletContext().setAttribute("onlineCount", n);
     }
 }

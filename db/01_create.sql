@@ -282,6 +282,10 @@ CREATE TABLE answer_record (
   user_answer  VARCHAR(500) COMMENT '用户答案；简答存原文',
   is_correct   TINYINT      NOT NULL DEFAULT 0 COMMENT '1正确 0错误 -1待批阅(简答题)',
   cost_seconds INT          NOT NULL DEFAULT 0,
+  essay_score  INT          DEFAULT NULL COMMENT '简答题教师批阅得分 0-20，NULL 为待批阅',
+  teacher_comment VARCHAR(500) DEFAULT NULL COMMENT '教师评语（已做敏感词清洗）',
+  graded_by    BIGINT       DEFAULT NULL COMMENT '批阅教师用户 ID',
+  graded_at    DATETIME     DEFAULT NULL COMMENT '批阅时间',
   created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_user_correct (user_id, is_correct, created_at),
@@ -386,6 +390,30 @@ CREATE TABLE operation_log (
   PRIMARY KEY (id),
   KEY idx_user_time (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作留痕';
+
+-- =====================================================================
+-- 学习体验扩展表：背诵目标计划 + 每日学习活跃记录（与 05 升级脚本一致）
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS study_plan (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id     BIGINT NOT NULL,
+  poem_id     INT NOT NULL,
+  target_date DATE NOT NULL,
+  status      VARCHAR(16) NOT NULL DEFAULT 'DOING',
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  finished_at DATETIME DEFAULT NULL,
+  KEY idx_user_status_date (user_id, status, target_date),
+  KEY idx_poem (poem_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='背诵目标计划';
+
+CREATE TABLE IF NOT EXISTS learning_daily (
+  id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id         BIGINT NOT NULL,
+  stat_date       DATE NOT NULL,
+  learned_seconds INT NOT NULL DEFAULT 0,
+  touch_count     INT NOT NULL DEFAULT 0,
+  UNIQUE KEY uk_user_date (user_id, stat_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='每日学习活跃记录';
 
 -- =====================================================================
 -- 完成自检

@@ -507,6 +507,197 @@ def main():
     st, _, cbody = anon.req('GET', '/course/detail?id=1')
     ok(st == 200 and 'id="gswConfirmModal"' in cbody.decode('utf-8'), '公共二次确认弹窗 confirm_modal.jspf 已注入页面')
 
+    # ========== V4 体验亮点端到端测试 ==========
+    # 20. 智能搜索：空关键词、相关度排序、mark 高亮、课程 tab、无结果三段式、通配符转义、联想
+    st, _, body = anon.req('GET', '/search')
+    s_html = body.decode('utf-8')
+    ok(st == 200 and '输入篇名、作者或名句开始查找' in s_html and '热门搜索' in s_html, '搜索空关键词展示引导语与热门词/热门诗文，不执行空查询')
+
+    t_s = time.time()
+    st, _, body = anon.req('GET', '/search?q=' + urllib.parse.quote('关雎'))
+    dt_s = time.time() - t_s
+    s_html = body.decode('utf-8')
+    first_m = re.search(r'href="[^"]*?/detail\?id=(\d+)"', s_html)
+    ok(st == 200 and '<mark>' in s_html and first_m and first_m.group(1) == '1' and dt_s < 6.0,
+       f'搜索「关雎」篇名精确命中排第一（id={first_m.group(1) if first_m else None}），含安全 mark 高亮，耗时 {dt_s:.2f}s')
+
+    st, _, body = anon.req('GET', '/search?q=' + urllib.parse.quote('诗') + '&tab=course')
+    ok(st == 200 and '课程' in body.decode('utf-8'), '搜索课程标签页正常渲染公开课程结果')
+
+    st, _, body = anon.req('GET', '/search?q=' + urllib.parse.quote('不存在的词xyz987654'))
+    s_html = body.decode('utf-8')
+    ok(st == 200 and '未找到与' in s_html and '可能原因' in s_html and '试试热搜' in s_html, '搜索无结果展示三段式兜底（原因说明+热词+热门篇目）')
+
+    st, _, body = anon.req('GET', '/search?q=' + urllib.parse.quote('%%%___'))
+    ok(st == 200 and 'Exception' not in body.decode('utf-8')[:500], '搜索通配符 % 与 _ 被正确转义不引发全表异常')
+
+    st, _, body = anon.req('GET', '/search?method=suggest&q=' + urllib.parse.quote('关雎'))
+    sug = json.loads(body.decode('utf-8'))
+    ok(st == 200 and sug.get('ok') is True and 0 < len(sug.get('items', [])) <= 8 and 'id' in sug['items'][0], '搜索联想返回 ≤8 条带篇目 ID 的候选（前端可直接跳转详情）')
+    st, _, body = anon.req('GET', '/search?method=suggest&q=' + urllib.parse.quote('关'))
+    sug2 = json.loads(body.decode('utf-8'))
+    ok(st == 200 and sug2.get('items') == [], '搜索联想少于 2 个字不查询直接返回空列表')
+
+    st, _, body = anon.req('GET', '/home')
+    ok(st == 200 and 'header-search' in body.decode('utf-8') and 'data-suggest-input' in body.decode('utf-8') and 'data-theme-toggle' in body.decode('utf-8'), '全局页头已挂载搜索框联想与护眼纸色切换按钮')
+
+    st, _, body = anon.req('GET', '/detail?id=1')
+    pd_html = body.decode('utf-8')
+    ok(st == 200 and 'id="ttsBar"' in pd_html and 'data-line-speak=' in pd_html and 'id="ttsFollow"' in pd_html, '诗文详情页挂载吸底句级朗读控制条、句级喇叭与跟读留白按钮')
+
+    # 21. 收藏 AJAX 切换、目标存在校验与 CSRF 拦截
+    st, _, body = ex.req('POST', '/favorite', {'targetType': 'POEM', 'targetId': '2'},
+                         {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': ex.csrf()})
+    fav_r1 = json.loads(body.decode('utf-8'))
+    st, _, body2 = ex.req('POST', '/favorite', {'targetType': 'POEM', 'targetId': '2'},
+                          {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': ex.csrf()})
+    fav_r2 = json.loads(body2.decode('utf-8'))
+    ok(st == 200 and fav_r1.get('ok') and fav_r2.get('ok') and fav_r1.get('fav') is not None and fav_r1.get('fav') != fav_r2.get('fav'), '收藏 AJAX 接口无刷新往返切换收藏/取消状态（净变化为零）')
+
+    st, _, body = ex.req('POST', '/favorite', {'targetType': 'POEM', 'targetId': '99999999'},
+                         {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': ex.csrf()})
+    ok(st == 400 and json.loads(body.decode('utf-8')).get('ok') is False, '收藏不存在的诗文 ID 被服务端拒绝（HTTP 400）')
+    st, _, _ = ex.req('POST', '/favorite', {'targetType': 'POEM', 'targetId': '2'}, {'X-Requested-With': 'XMLHttpRequest'})
+    ok(st == 403, '无 CSRF Token 的收藏请求被过滤器拦截（HTTP 403）')
+
+    # 22. 错题重练闭环 + 考试防泄题与解析回填
+    st, _, _ = ex.req('GET', '/detail?id=1')
+    ok('id="planTargetDate"' in ex.req('GET', '/detail?id=1')[2].decode('utf-8'), '登录用户诗文详情页展示「加入背诵计划」日期表单')
+
+    wu_name = 'v4w' + ts[-8:]
+    w_client = Client(base)
+    st, _, _ = w_client.req('POST', '/register', {
+        '_csrf': w_client.csrf(), 'username': wu_name, 'password': 'Passw0rd123',
+        'confirmPassword': 'Passw0rd123', 'nickname': '错题练习员', 'agree': '1'
+    })
+    w_client = Client(base).login(wu_name, 'Passw0rd123')
+
+    st, _, body = w_client.req('GET', '/exam?poemId=13')
+    e_html = body.decode('utf-8')
+    ft_w = re.search(r'name="formToken" value="([0-9a-f]+)"', e_html).group(1)
+    qids = sorted(set(int(x) for x in re.findall(r'name="q_(\d+)"', e_html)))
+    ok(st == 200 and 'class="analysis"' not in e_html and len(qids) >= 4, '考试页交卷前不再提前泄露题目解析（修复原 exam.jsp 解析外露 bug）')
+
+    wrong_ans = {str(q): 'ZZZ错误答案' for q in qids}
+    wrong_ans['q_5'] = '错题重练测试简答答案内容'
+    wrong_ans.update({'_csrf': w_client.csrf(), 'poemId': '13', 'formToken': ft_w, 'costSeconds': '40'})
+    st, hd, _ = w_client.req('POST', '/exam', wrong_ans)
+    ok(st == 302, '错题测试首次故意全部答错交卷成功 302')
+    st, _, body = w_client.req('GET', '/exam?poemId=13')
+    r_html = body.decode('utf-8')
+    ok(st == 200 and '客观题得分 0 / 80' in r_html and '参考答案' in r_html and 'class="analysis"' in r_html, '交卷后结果页正确回填 0 分、显示参考答案与解析')
+
+    st, _, body = w_client.req('GET', '/exam?mode=wrong')
+    wm_html = body.decode('utf-8')
+    ft_ww = re.search(r'name="formToken" value="([0-9a-f]+)"', wm_html).group(1)
+    wrong_qids = sorted(set(int(x) for x in re.findall(r'name="q_(\d+)"', wm_html)))
+    ok(st == 200 and set(wrong_qids).issubset({1, 2, 3, 4}) and len(wrong_qids) >= 3, f'错题重练页只包含未答对的客观题（{wrong_qids}），简答题不混入')
+
+    # 跨篇目夹带非法题号 + 全部答对
+    ans_right = {1: 'A', 2: 'B', 3: 'B', 4: '关山度若飞'}
+    right_payload = {'_csrf': w_client.csrf(), 'mode': 'wrong', 'poemId': '0', 'formToken': ft_ww, 'costSeconds': '25', 'q_999999': 'HACK'}
+    for qid in wrong_qids:
+        right_payload[f'q_{qid}'] = ans_right.get(qid, 'A')
+    st, hd, _ = w_client.req('POST', '/exam', right_payload)
+    ok(st == 302, '错题重练交卷成功 302（服务端按最新错题集判分，夹带未知题号被安全忽略）')
+    st, _, body = w_client.req('GET', '/exam?mode=wrong')
+    after_html = body.decode('utf-8')
+    ok(st == 200 and '剩余待攻克 0 题' in after_html and '当前全站剩余待攻克 <strong>0</strong> 题' in after_html and '解析' in after_html,
+       '错题重练答对后自动移出待攻克列表（剩余 0 题），交卷首屏保留本轮成绩与解析回顾')
+    st, _, body = w_client.req('GET', '/exam?mode=wrong')
+    after_fresh_html = body.decode('utf-8')
+    ok(st == 200 and '当前没有需要重练的错题' in after_fresh_html, '错题重练交卷后再次进入 /exam?mode=wrong 展示无待攻克错题空态')
+
+    # 未登录访问错题重练页跳转登录
+    st, hd, _ = anon.req('GET', '/exam?mode=wrong')
+    ok(st == 302 and '/login' in hd.get('Location', ''), '未登录访问错题重练引导去登录并携带回跳地址')
+
+    # 23. 教师简答题在线批阅闭环
+    st, hd, _ = w_client.req('GET', '/teacher/grade')
+    ok(st == 403, '学生角色访问教师简答题批阅页返回 403')
+    st, _, _ = w_client.req('POST', '/teacher/grade', {'action': 'grade', 'recordId': '1', 'score': '20'})
+    ok(st == 403, '无 CSRF 的批阅提交被拦截 403')
+
+    teacher_g = Client(base).login('teacher', '12345678')
+    st, _, body = teacher_g.req('GET', '/teacher/grade')
+    tg_html = body.decode('utf-8')
+    ok(st == 200 and '简答题在线批阅' in tg_html and '错题重练测试简答答案内容' in tg_html, '教师批阅列表展示学生最新提交的待批简答题')
+
+    target_card = ''
+    for chunk in tg_html.split('class="form-card"'):
+        if '错题重练测试简答答案内容' in chunk:
+            target_card = chunk
+            break
+    rec_id = int(re.search(r'name="recordId" value="(\d+)"', target_card).group(1))
+    ok(rec_id > 0, f'从待批列表定位到目标简答题答题记录 ID={rec_id}')
+
+    st, hd, _ = teacher_g.req('POST', '/teacher/grade', {'_csrf': teacher_g.csrf(), 'action': 'grade', 'view': 'pending', 'recordId': str(rec_id), 'score': '99'})
+    st, _, body = teacher_g.req('GET', hd.get('Location').replace(base, ''))
+    ok('0–20' in body.decode('utf-8'), '教师打分超出 0–20 范围被拒绝并给出范围提示')
+
+    st, hd, _ = teacher_g.req('POST', '/teacher/grade', {
+        '_csrf': teacher_g.csrf(), 'action': 'grade', 'view': 'pending',
+        'recordId': str(rec_id), 'score': '18', 'comment': '理解深刻，语句通顺！'
+    })
+    ok(st == 302, '教师提交 18 分与评语成功并 PRG 302')
+    st, _, body = teacher_g.req('GET', '/teacher/grade?view=graded')
+    ok('错题重练测试简答答案内容' in body.decode('utf-8') and '得分 18 / 20' in body.decode('utf-8'), '已批阅列表展示该题得分 18/20 与已批状态')
+
+    st, _, body = w_client.req('GET', '/mine')
+    ok('教师评分：18 / 20' in body.decode('utf-8') and '理解深刻，语句通顺！' in body.decode('utf-8'), '学生端「我的学习」立即可见简答题教师得分与评语')
+
+    # 二次重复批阅不覆盖原成绩
+    teacher_g.req('POST', '/teacher/grade', {
+        '_csrf': teacher_g.csrf(), 'action': 'grade', 'view': 'pending',
+        'recordId': str(rec_id), 'score': '3', 'comment': '恶意低分覆盖测试'
+    })
+    st, _, body = w_client.req('GET', '/mine')
+    ok('教师评分：18 / 20' in body.decode('utf-8') and '恶意低分覆盖测试' not in body.decode('utf-8'), '并发/重复批阅同一道题不会覆盖原批阅分数与评语')
+
+    # 24. 背诵计划 CRUD 与红线（CSRF、日期范围、去重、他人不可改）
+    st, _, _ = w_client.req('POST', '/plan', {'action': 'add', 'poemId': '13', 'targetDate': '2099-01-01'})
+    ok(st == 403, '无 CSRF 提交背诵计划被拦截 403')
+
+    bad_date = (today_date := __import__('datetime').date.today() - __import__('datetime').timedelta(days=1)).isoformat()
+    st, hd, _ = w_client.req('POST', '/plan', {'_csrf': w_client.csrf(), 'action': 'add', 'poemId': '13', 'targetDate': bad_date})
+    st, _, body = w_client.req('GET', '/mine')
+    ok('截止日期不能早于今天' in body.decode('utf-8'), '背诵目标截止日期早于今天被服务端拒绝并明确提示')
+
+    good_date = (__import__('datetime').date.today() + __import__('datetime').timedelta(days=5)).isoformat()
+    w_client.req('POST', '/plan', {'_csrf': w_client.csrf(), 'action': 'add', 'poemId': '13', 'targetDate': good_date, 'redirect': '/mine#plans'})
+    st, _, body = w_client.req('GET', '/mine')
+    p_html = body.decode('utf-8')
+    ok('剩余 5 天' in p_html and '木兰诗' in p_html, '创建背诵计划成功并正确计算「剩余 5 天」倒计时')
+
+    w_client.req('POST', '/plan', {'_csrf': w_client.csrf(), 'action': 'add', 'poemId': '13', 'targetDate': good_date, 'redirect': '/mine#plans'})
+    st, _, body = w_client.req('GET', '/mine')
+    ok('无需重复添加' in body.decode('utf-8'), '同一篇目重复添加进行中背诵计划被拦截去重')
+
+    st, _, body = w_client.req('GET', '/mine')
+    plan_id = None
+    for pc in body.decode('utf-8').split('class="plan-card"')[1:]:
+        if '木兰诗' in pc:
+            m_pid = re.search(r'name="planId" value="(\d+)"', pc)
+            if m_pid:
+                plan_id = m_pid.group(1)
+                break
+    ok(plan_id is not None, f'解析出背诵计划 ID={plan_id}')
+
+    # 他人（ex）越权标记完成该计划：不应生效
+    ex.req('POST', '/plan', {'_csrf': ex.csrf(), 'action': 'done', 'planId': plan_id, 'redirect': '/mine#plans'})
+    st, _, body = w_client.req('GET', '/mine')
+    ok('>已背熟</span>' not in body.decode('utf-8').split('id="panel-plans"')[1].split('id="panel-grades"')[0], '其他用户无法越权操作本人的背诵计划（updateStatusOwn 隔离）')
+
+    st, hd, _ = w_client.req('POST', '/plan', {'_csrf': w_client.csrf(), 'action': 'done', 'planId': plan_id, 'redirect': '/mine#plans'})
+    st, _, body = w_client.req('GET', '/mine')
+    ok('>已背熟</span>' in body.decode('utf-8').split('id="panel-plans"')[1].split('id="panel-grades"')[0], '本人标记「已背熟」成功并更新状态标签')
+
+    # 25. 学习热力图与连续天数展示（本测试已多次交卷与学习上报）
+    st, _, body = w_client.req('GET', '/mine')
+    hm_html = body.decode('utf-8')
+    ok(st == 200 and '学习热力打卡 · 近 12 周' in hm_html and 'hm-cell lv1' in hm_html and '连续学习' in hm_html, '个人中心学习热力图展示当日活跃着色与连续学习天数')
+
+    extra_users.append(wu_name)
     print(f'\nALL_E2E_PASSED count={PASSED}', flush=True)
     print(f'CLEANUP_INFO title={title} newWord={new_word} testUser={uname} examPaperNo=f{form_token} extraUsers={",".join(extra_users)}', flush=True)
 

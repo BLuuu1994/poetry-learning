@@ -28,7 +28,7 @@ import javax.servlet.http.HttpSession;
 public class AuthFilter implements Filter {
 
     private static final Set<String> PROTECTED = new HashSet<>(
-            Arrays.asList("/mine", "/teacher", "/favorite", "/note", "/admin", "/comment"));
+            Arrays.asList("/mine", "/teacher", "/favorite", "/note", "/admin", "/comment", "/plan"));
 
     private boolean isProtected(String path) {
         for (String p : PROTECTED) {

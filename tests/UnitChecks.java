@@ -145,6 +145,76 @@ public class UnitChecks {
         for (int i = 0; i < 30; i++) limiter3.onFailure("10.0.0.9", "spray_" + i, t0 + i * 1000);
         check(limiter3.lockRemainingSeconds("10.0.0.9", "brand_new_user", t0 + 40000) > 0, "RateLimiter IP-level 30 fails blocks username spraying");
 
+        // StudyStatsUtil：连续天数与目标日期校验、热力图
+        java.time.LocalDate today = java.time.LocalDate.of(2026, 12, 28);
+        java.util.Set<java.time.LocalDate> dates = new java.util.HashSet<>(java.util.Arrays.asList(
+                today, today.minusDays(1), today.minusDays(2), today.minusDays(4)));
+        check(com.gsw.util.StudyStatsUtil.currentStreak(dates, today) == 3, "StudyStats streak today+2 days back = 3 (gap stops)");
+        check(com.gsw.util.StudyStatsUtil.currentStreak(dates, today.plusDays(1)) == 3, "StudyStats today not studied yet keeps yesterday streak");
+        check(com.gsw.util.StudyStatsUtil.currentStreak(dates, today.plusDays(2)) == 0, "StudyStats gap of 2 days resets streak to 0");
+        check(com.gsw.util.StudyStatsUtil.currentStreak(null, today) == 0, "StudyStats null dates safe");
+        check(com.gsw.util.StudyStatsUtil.validateTargetDate(today, today) == null, "StudyStats target date today allowed");
+        check(com.gsw.util.StudyStatsUtil.validateTargetDate(today.plusDays(365), today) == null, "StudyStats target date +365 allowed");
+        check(com.gsw.util.StudyStatsUtil.validateTargetDate(today.minusDays(1), today) != null, "StudyStats target date yesterday rejected");
+        check(com.gsw.util.StudyStatsUtil.validateTargetDate(today.plusDays(366), today) != null, "StudyStats target date +366 rejected");
+        check(com.gsw.util.StudyStatsUtil.validateTargetDate(null, today) != null, "StudyStats null target date rejected");
+        check(com.gsw.util.StudyStatsUtil.heatLevel(0) == 0 && com.gsw.util.StudyStatsUtil.heatLevel(2) == 1
+                && com.gsw.util.StudyStatsUtil.heatLevel(3) == 2 && com.gsw.util.StudyStatsUtil.heatLevel(6) == 3
+                && com.gsw.util.StudyStatsUtil.heatLevel(10) == 4, "StudyStats heatLevel thresholds exact");
+        java.util.Map<String, Integer> hm = new java.util.HashMap<>();
+        hm.put("2026-12-27", 4);
+        java.util.List<com.gsw.util.StudyStatsUtil.HeatCell> cells = com.gsw.util.StudyStatsUtil.buildHeatmap(hm, today, 7);
+        check(cells.size() == 7 && cells.get(5).getCount() == 4 && cells.get(5).getLevel() == 2 && cells.get(6).getCount() == 0,
+                "StudyStats buildHeatmap returns ordered 7 cells with mapped counts");
+
+        // StudyPlan Bean 展示标签（纯函数部分）
+        com.gsw.bean.StudyPlan plan = new com.gsw.bean.StudyPlan();
+        plan.setStatus("DONE");
+        check("已背熟".equals(plan.getDeadlineLabel()), "StudyPlan DONE label ok");
+        plan.setStatus("DOING");
+        plan.setTargetDate(java.sql.Date.valueOf(today));
+        check("今天截止".equals(plan.getDeadlineLabel()) && "plan-soon".equals(plan.getDeadlineCss()), "StudyPlan due-today label and css ok");
+
+        // OnlineCounterListener：异常销毁顺序下底层计数器不为负
+        try {
+            final java.util.Map<String, Object> ctxAttrs = new java.util.HashMap<>();
+            javax.servlet.ServletContext mockCtx = (javax.servlet.ServletContext) java.lang.reflect.Proxy.newProxyInstance(
+                    UnitChecks.class.getClassLoader(), new Class<?>[]{javax.servlet.ServletContext.class},
+                    (p, m, a) -> {
+                        if ("setAttribute".equals(m.getName())) { ctxAttrs.put((String) a[0], a[1]); return null; }
+                        if ("getAttribute".equals(m.getName())) return ctxAttrs.get((String) a[0]);
+                        return null;
+                    });
+            com.gsw.listener.OnlineCounterListener listener = new com.gsw.listener.OnlineCounterListener();
+            listener.contextInitialized(new javax.servlet.ServletContextEvent(mockCtx));
+            for (int i = 0; i < 3; i++) {
+                javax.servlet.http.HttpSession s = (javax.servlet.http.HttpSession) java.lang.reflect.Proxy.newProxyInstance(
+                        UnitChecks.class.getClassLoader(), new Class<?>[]{javax.servlet.http.HttpSession.class},
+                        (p, m, a) -> "getServletContext".equals(m.getName()) ? mockCtx : null);
+                listener.sessionCreated(new javax.servlet.http.HttpSessionEvent(s));
+            }
+            check(Integer.valueOf(3).equals(ctxAttrs.get("onlineCount")), "OnlineCounter counts 3 created sessions");
+            for (int i = 0; i < 5; i++) {
+                javax.servlet.http.HttpSession s = (javax.servlet.http.HttpSession) java.lang.reflect.Proxy.newProxyInstance(
+                        UnitChecks.class.getClassLoader(), new Class<?>[]{javax.servlet.http.HttpSession.class},
+                        (p, m, a) -> "getServletContext".equals(m.getName()) ? mockCtx : null);
+                listener.sessionDestroyed(new javax.servlet.http.HttpSessionEvent(s));
+            }
+            javax.servlet.http.HttpSession s2 = (javax.servlet.http.HttpSession) java.lang.reflect.Proxy.newProxyInstance(
+                    UnitChecks.class.getClassLoader(), new Class<?>[]{javax.servlet.http.HttpSession.class},
+                    (p, m, a) -> "getServletContext".equals(m.getName()) ? mockCtx : null);
+            listener.sessionCreated(new javax.servlet.http.HttpSessionEvent(s2));
+            check(Integer.valueOf(1).equals(ctxAttrs.get("onlineCount")), "OnlineCounter stays non-negative after extra destroys (no negative online count)");
+        } catch (Exception e) {
+            throw new AssertionError("OnlineCounter test failed", e);
+        }
+
+        // 14. 全文布尔短语表达式清洗（防特殊字符注入布尔语法、防垃圾词拆成「的词」假阳性）
+        check("+\"关雎\"".equals(com.gsw.dao.impl.PoemDaoImpl.toBooleanQuery("关雎")), "BooleanQuery wraps phrase with +\"...\"");
+        check("+\"李白\" +\"明月\"".equals(com.gsw.dao.impl.PoemDaoImpl.toBooleanQuery("李白  明月")), "BooleanQuery multi-word AND phrases");
+        check("".equals(com.gsw.dao.impl.PoemDaoImpl.toBooleanQuery("\"+(+*\"")), "BooleanQuery strips dangerous boolean operators to empty safely");
+        check("+\"\\\" OR 1\"".length() >= 0 && !com.gsw.dao.impl.PoemDaoImpl.toBooleanQuery("\"+\"a\"").contains("\"\""), "BooleanQuery escapes embedded quotes");
+
         System.out.println("ALL_UNIT_CHECKS_PASSED count=" + passed);
     }
 }

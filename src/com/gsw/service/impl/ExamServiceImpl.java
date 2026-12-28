@@ -34,14 +34,22 @@ public class ExamServiceImpl implements ExamService {
 
     @Override
     public ExamResult submit(long userId, int poemId, Map<Integer, String> answers, int costSeconds, String formToken) {
-        if (answers == null) answers = new java.util.HashMap<>();
         List<Question> questions = questionDao.findByPoem(poemId);
+        return submitQuestions(userId, questions, answers, costSeconds, formToken, "normal");
+    }
+
+    @Override
+    public ExamResult submitQuestions(long userId, List<Question> questions, Map<Integer, String> answers,
+                                      int costSeconds, String formToken, String mode) {
+        if (answers == null) answers = new java.util.HashMap<>();
+        if (questions == null) questions = new java.util.ArrayList<>();
         int safeSeconds = Math.min(Math.max(0, costSeconds), 86400);
         String token = (formToken != null && formToken.matches("^[A-Za-z0-9]{8,64}$"))
                 ? formToken
                 : UUID.randomUUID().toString().replace("-", "");
+        boolean isWrong = "wrong".equals(mode);
         // paper_no 直接绑定一次性 formToken，配合唯一索引 (paper_no, question_id) 做数据库层幂等兜底
-        String paperNo = "f" + token;
+        String paperNo = (isWrong ? "w" : "f") + token;
         ExamResult result = new ExamResult();
         int objectiveCount = 0;
         int rightCount = 0;
@@ -104,9 +112,13 @@ public class ExamServiceImpl implements ExamService {
 
         result.setObjectiveCount(objectiveCount);
         result.setRightCount(rightCount);
-        // 客观题满分 80 分，简答题 20 分由教师线下/后台批阅，不计入当前客观得分
+        result.setMode(isWrong ? "wrong" : "normal");
+        result.setQuestions(new java.util.ArrayList<>(questions));
+        // 客观题满分 80 分，简答题 20 分由教师后台批阅，不计入当前客观得分
         int score = objectiveCount > 0 ? (int) Math.round(rightCount * 80.0 / objectiveCount) : 0;
         result.setScore(score);
+        // 记录学习活跃热力（失败不影响交卷）
+        try { new com.gsw.dao.impl.LearningDaoImpl().touchDaily(userId, safeSeconds); } catch (RuntimeException ignored) {}
         return result;
     }
 }

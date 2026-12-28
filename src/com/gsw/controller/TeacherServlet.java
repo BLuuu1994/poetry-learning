@@ -59,6 +59,7 @@ public class TeacherServlet extends HttpServlet {
         req.setAttribute("pendingCount", pending);
         req.setAttribute("rejectedCount", rejected);
         req.setAttribute("totalView", totalView);
+        req.setAttribute("pendingEssayCount", new com.gsw.dao.impl.AnswerDaoImpl().countEssaysForTeacher(true));
         req.setAttribute("activeNav", "teacher");
         req.setAttribute("pageTitle", "教师工作台 · 诗词讲堂");
         req.getRequestDispatcher("/WEB-INF/jsp/teacher.jsp").forward(req, resp);

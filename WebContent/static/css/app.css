@@ -182,3 +182,85 @@ a.poem-row:hover .row-title strong { color: var(--accent); }
 .inline-form { display: inline; }
 .btn-sm { padding: 5px 12px; font-size: 12px; }
 .table-action { background: none; border: 0; cursor: pointer; font-family: inherit; }
+
+/* ===== V4 体验亮点：全局搜索联想 / 护眼主题 / 朗读控制条 / 学习热力图 ===== */
+html[data-reading-theme="eye"] {
+    --paper: #e6efe4;
+    --paper-light: #f0f7ee;
+    --paper-deep: #dae8d8;
+    --white: #f6fbf4;
+}
+html[data-reading-theme="eye"] body { background: var(--paper); }
+html[data-reading-theme="eye"] .form-row input[type=text],
+html[data-reading-theme="eye"] .form-row textarea,
+html[data-reading-theme="eye"] .form-row select,
+html[data-reading-theme="eye"] .answer-input { background: #f7fcf5; }
+
+.header-search-wrap { position: relative; display: flex; align-items: center; }
+.header-search { display: flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--paper-light); overflow: hidden; height: 32px; }
+.header-search input { width: 132px; border: 0; background: transparent; padding: 0 4px 0 11px; font-size: 12px; color: var(--ink); outline: none; }
+.header-search button { border: 0; background: transparent; color: var(--ink-soft); padding: 0 9px; cursor: pointer; height: 100%; display: flex; align-items: center; }
+.header-search input:focus { outline: none; }
+.header-search:focus-within { border-color: var(--accent); }
+.theme-toggle-btn { border: 1px solid var(--line-strong); background: var(--paper-light); color: var(--ink-soft); border-radius: 14px; font-size: 12px; padding: 3px 9px; cursor: pointer; }
+.theme-toggle-btn.is-on { background: #d5e7d2; border-color: #6e9b67; color: #2f5d2a; }
+
+.suggest-dropdown { position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 230px; background: var(--paper-light); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: var(--shadow-md); z-index: 999; overflow: hidden; }
+.suggest-dropdown[hidden] { display: none; }
+.suggest-item { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 9px 14px; border: 0; background: transparent; color: var(--ink); font-size: 13px; cursor: pointer; text-decoration: none; }
+.suggest-item .s-author { color: var(--muted); font-size: 12px; flex-shrink: 0; }
+.suggest-item:hover, .suggest-item.is-active { background: var(--accent-wash); color: var(--accent); }
+
+.search-inline-form { display: flex; gap: 10px; background: var(--paper-light); border: 1px solid var(--line); padding: 12px 14px; border-radius: 10px; }
+.search-inline-form input[type=search] { flex: 1; border: 1px solid var(--line-strong); border-radius: 6px; padding: 9px 12px; font-size: 15px; background: #fff; color: var(--ink); }
+.search-page-bar .suggest-dropdown { top: 72px; left: 14px; right: 100px; }
+.search-tabs { font-size: 15px; }
+.search-tab { padding: 10px 14px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.search-tab.is-active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+mark { background: rgba(218, 165, 32, .28); color: var(--accent); padding: 0 2px; border-radius: 2px; }
+
+/* 句级朗读与吸底控制条 */
+.line-item { position: relative; }
+.line-speak-btn { position: absolute; right: 6px; top: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 4px; padding: 3px 7px; cursor: pointer; font-size: 12px; opacity: 0.55; }
+.line-item:hover .line-speak-btn, .line-item.is-reading .line-speak-btn, .line-speak-btn:focus { opacity: 1; border-color: var(--line); background: var(--paper-light); }
+.line-item.is-reading { background: var(--accent-wash); border-left: 3px solid var(--accent); }
+.font-ctrl-row { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.font-ctrl-btn { border: 1px solid var(--line-strong); background: var(--paper-light); color: var(--ink); border-radius: 4px; padding: 2px 9px; cursor: pointer; }
+#poemSheet.font-lg .line-text { font-size: 1.35em; }
+#poemSheet.font-xl .line-text { font-size: 1.55em; }
+
+.tts-bar { position: sticky; bottom: 0; z-index: 30; background: rgba(251, 248, 240, .97); backdrop-filter: blur(6px); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 -6px 24px -18px rgba(0,0,0,.35); padding: 10px 14px; margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.tts-btn { border: 1px solid var(--line-strong); background: var(--paper-light); color: var(--ink); border-radius: 6px; padding: 5px 11px; cursor: pointer; font-size: 12px; }
+.tts-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); min-width: 76px; }
+.tts-btn.is-on { background: var(--teal); color: #fff; border-color: var(--teal); }
+.tts-bar select { padding: 4px 6px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--paper-light); font-size: 12px; }
+.tts-status { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+/* 学习热力图 */
+.heatmap-card { background: var(--paper-light); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; margin-bottom: 24px; }
+.heatmap-grid { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; margin: 14px 0 8px; overflow-x: auto; }
+.hm-cell { width: 12px; height: 12px; border-radius: 2px; background: var(--paper-deep); }
+.hm-cell.lv1 { background: #f0c9c5; }
+.hm-cell.lv2 { background: #dd8a82; }
+.hm-cell.lv3 { background: #c64b42; }
+.hm-cell.lv4 { background: #8f2420; }
+.streak-badges { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-soft); }
+.streak-badges strong { color: var(--accent); font-size: 18px; margin-right: 2px; }
+
+.plan-card { border: 1px solid var(--line); background: var(--paper-light); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.plan-due { color: #2f6b4f; font-weight: 600; font-size: 13px; }
+.plan-soon { color: #a86f14; font-weight: 600; font-size: 13px; }
+.plan-overdue { color: var(--accent); font-weight: 600; font-size: 13px; }
+
+@media (max-width: 1100px) {
+    .header-search input { width: 92px; }
+    .online { display: none; }
+}
+@media (max-width: 900px) {
+    .header-search-wrap { display: none; }
+}
+.option.is-correct-opt { border-color: #3f6a49; background: rgba(63,106,73,.07); }
+.essay-answer-box { background: rgba(36,67,75,.05); border-left: 3px solid var(--teal); padding: 10px 14px; margin: 8px 0; border-radius: 4px; line-height: 1.7; white-space: pre-wrap; }
+.essay-grade-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
+.essay-grade-form input[type=number] { width: 92px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 5px; }
+.essay-grade-form input[type=text] { flex: 1; min-width: 220px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 5px; }

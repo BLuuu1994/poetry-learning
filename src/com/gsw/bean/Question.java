@@ -15,6 +15,7 @@ public class Question {
     private int sortNo;
     private int status;
     private List<QuestionOption> options = new ArrayList<>();
+    private String poemTitle;
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -36,6 +37,9 @@ public class Question {
     public void setSortNo(int sortNo) { this.sortNo = sortNo; }
     public int getStatus() { return status; }
     public void setStatus(int status) { this.status = status; }
+    public String getPoemTitle() { return poemTitle; }
+    public void setPoemTitle(String poemTitle) { this.poemTitle = poemTitle; }
+
     public List<QuestionOption> getOptions() { return options; }
     public void setOptions(List<QuestionOption> options) { this.options = options; }
 

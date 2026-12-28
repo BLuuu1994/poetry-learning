@@ -23,4 +23,10 @@ public interface PoemService {
     Map<String, Integer> stageCounts(String scope, String book);
     int countScope(String scope);
     void incrementView(int id);
+    List<Poem> searchRelevant(String keyword, String dynasty, String genre, String stage, int limit, int offset);
+    long countSearchRelevant(String keyword, String dynasty, String genre, String stage);
+    List<Poem> searchSuggest(String keyword, int limit);
+    List<Poem> findHot(int limit);
+    /** 热门搜索词：优先取 search_log 统计，不足时用经典篇目补齐到 limit 个 */
+    List<String> hotKeywords(int limit);
 }

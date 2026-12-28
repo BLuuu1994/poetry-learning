@@ -66,6 +66,50 @@ public class PoemServiceImpl implements PoemService {
     }
 
     @Override
+    public List<Poem> searchRelevant(String keyword, String dynasty, String genre, String stage, int limit, int offset) {
+        return poemDao.searchRelevant(keyword, dynasty, genre, stage, limit, offset);
+    }
+
+    @Override
+    public long countSearchRelevant(String keyword, String dynasty, String genre, String stage) {
+        return poemDao.countSearchRelevant(keyword, dynasty, genre, stage);
+    }
+
+    @Override
+    public List<Poem> searchSuggest(String keyword, int limit) {
+        if (keyword == null || keyword.trim().length() < 2) return new ArrayList<>();
+        return poemDao.searchSuggest(keyword.trim(), limit);
+    }
+
+    private static volatile List<Poem> cachedHotTop30;
+    private static volatile long hotExpireAt = 0L;
+
+    @Override
+    public List<Poem> findHot(int limit) {
+        if (limit <= 0) return new ArrayList<>();
+        long now = System.currentTimeMillis();
+        List<Poem> cached = cachedHotTop30;
+        if (cached != null && now < hotExpireAt) {
+            return new ArrayList<>(cached.subList(0, Math.min(limit, cached.size())));
+        }
+        List<Poem> top = poemDao.findHot(30);
+        cachedHotTop30 = top;
+        hotExpireAt = now + META_TTL_MS;
+        return new ArrayList<>(top.subList(0, Math.min(limit, top.size())));
+    }
+
+    @Override
+    public List<String> hotKeywords(int limit) {
+        List<String> merged = new ArrayList<>(searchLogDao.hotKeywords(limit));
+        String[] defaults = {"关雎", "木兰诗", "李白", "杜甫", "明月", "登鹳雀楼"};
+        for (String d : defaults) {
+            if (merged.size() >= limit) break;
+            if (!merged.contains(d)) merged.add(d);
+        }
+        return merged.size() > limit ? merged.subList(0, limit) : merged;
+    }
+
+    @Override
     public void recordSearch(String keyword, Long userId, int hitCount) {
         if (keyword != null && !keyword.trim().isEmpty()) {
             searchLogDao.insert(keyword.trim(), userId, hitCount);

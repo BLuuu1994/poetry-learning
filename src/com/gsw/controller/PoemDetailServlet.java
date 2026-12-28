@@ -58,7 +58,9 @@ public class PoemDetailServlet extends HttpServlet {
         if (user != null) {
             favorite = studyService.isFavorite(user.getId(), "POEM", id);
             record = studyService.findPoemRecord(user.getId(), id);
+            req.setAttribute("hasActivePlan", studyService.hasActivePlan(user.getId(), id));
         }
+        req.setAttribute("defaultPlanDate", java.time.LocalDate.now().plusDays(3).toString());
 
         req.setAttribute("poem", poem);
         req.setAttribute("lines", lines);

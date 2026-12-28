@@ -20,5 +20,20 @@ public interface StudyService {
     int learnedPoemCount(long userId);
     int learnedSeconds(long userId);
     int wrongCount(long userId);
+    int totalWrongAttempts(long userId);
+    int conqueredWrongCount(long userId);
     int favoriteCount(long userId);
+
+    // 背诵目标计划
+    long addStudyPlan(long userId, int poemId, String targetDateStr);
+    boolean finishPlanByOwner(long userId, long planId);
+    boolean reopenPlanByOwner(long userId, long planId);
+    List<com.gsw.bean.StudyPlan> plans(long userId);
+    boolean hasActivePlan(long userId, int poemId);
+    int doingPlanCount(long userId);
+
+    // 学习活跃热力与连续天数
+    List<com.gsw.util.StudyStatsUtil.HeatCell> heatmap(long userId, int days);
+    int currentStreak(long userId);
+    int activeDaysTotal(long userId);
 }

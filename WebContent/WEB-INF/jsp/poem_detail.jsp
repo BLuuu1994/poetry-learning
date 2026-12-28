@@ -42,11 +42,18 @@
 
             <div class="poem-sheet" id="poemSheet" data-poem-id="${poem.id}" data-line-count="${lineCount}" data-logged="${loggedIn}">
                 <div class="sheet-tools">
-                    <span>点击任一句，查看对应注释与译文</span>
-                    <button class="toggle-note" id="toggleNote" type="button" aria-pressed="true">
-                        <span class="switch" aria-hidden="true"></span>
-                        注释与译文
-                    </button>
+                    <span>点击任一句记录进度 · 点句旁喇叭单句朗读</span>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                        <div class="font-ctrl-row" style="margin-top:0">
+                            <button class="font-ctrl-btn" type="button" data-font-size="sm" title="标准字号">A-</button>
+                            <button class="font-ctrl-btn" type="button" data-font-size="lg" title="较大字号">A+</button>
+                            <button class="font-ctrl-btn" type="button" data-font-size="xl" title="特大字号">特大</button>
+                        </div>
+                        <button class="toggle-note" id="toggleNote" type="button" aria-pressed="true">
+                            <span class="switch" aria-hidden="true"></span>
+                            注释与译文
+                        </button>
+                    </div>
                 </div>
 
                 <c:choose>
@@ -54,6 +61,9 @@
                         <ol class="line-list" id="lineList">
                             <c:forEach var="l" items="${lines}" varStatus="st">
                                 <li class="line-item" data-index="${st.index}" tabindex="0">
+                                    <button class="line-speak-btn" type="button" data-line-speak="${st.index}" aria-label="朗读第 ${st.index + 1} 句" title="朗读本句">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 3V7l-4 3H5Z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                                    </button>
                                     <span class="line-text"><c:out value="${l.lineText}"/></span>
                                     <span class="line-side">
                                         <c:if test="${not empty l.note}">
@@ -72,7 +82,25 @@
                     </c:otherwise>
                 </c:choose>
 
-                <p class="sheet-hint" id="sheetHintBottom">原文与注释逐句对照 · 点击句子可高亮</p>
+                <p class="sheet-hint" id="sheetHintBottom">原文与注释逐句对照 · 点击下方控制条可逐句朗读或跟读</p>
+
+                <div class="tts-bar" id="ttsBar" role="region" aria-label="朗读控制条">
+                    <button class="tts-btn primary" type="button" id="ttsPlayPause">播放朗读</button>
+                    <button class="tts-btn" type="button" id="ttsStop">停止</button>
+                    <button class="tts-btn" type="button" id="ttsPrev" title="上一句">上一句</button>
+                    <button class="tts-btn" type="button" id="ttsNext" title="下一句">下一句</button>
+                    <label for="ttsRate" style="color:var(--muted);font-size:12px">倍速
+                        <select id="ttsRate">
+                            <option value="0.6">0.6x 慢读</option>
+                            <option value="0.85" selected>0.85x 标准</option>
+                            <option value="1.0">1.0x 常速</option>
+                            <option value="1.2">1.2x 快读</option>
+                        </select>
+                    </label>
+                    <button class="tts-btn" type="button" id="ttsFollow" aria-pressed="false" title="每句后留白供你跟读">跟读留白</button>
+                    <button class="tts-btn" type="button" id="ttsLoopLine" aria-pressed="false" title="循环播放当前句">单句循环</button>
+                    <span class="tts-status" id="ttsStatus" aria-live="polite">就绪 · 共 ${lineCount} 句</span>
+                </div>
             </div>
 
             <c:if test="${not empty poem.appreciation}">
@@ -138,14 +166,14 @@
                 <div class="tool-list">
                     <c:choose>
                         <c:when test="${loggedIn}">
-                            <form action="${ctx}/favorite" method="post" style="margin:0">
+                            <form action="${ctx}/favorite" method="post" style="margin:0" class="js-fav-form">
                             <input type="hidden" name="_csrf" value="${_csrf}"/>
                                 <input type="hidden" name="targetType" value="POEM">
                                 <input type="hidden" name="targetId" value="${poem.id}">
                                 <input type="hidden" name="redirect" value="${ctx}/detail?id=${poem.id}">
                                 <button class="tool-btn ${favorite ? 'is-fav' : ''}" type="submit" style="width:100%">
                                     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10Z"/></svg>
-                                    <span>${favorite ? '已收藏' : '加入收藏'}</span>
+                                    <span data-fav-label>${favorite ? '已收藏' : '加入收藏'}</span>
                                 </button>
                             </form>
                         </c:when>
@@ -174,6 +202,26 @@
 
                 <c:choose>
                     <c:when test="${loggedIn}">
+                        <div class="note-writer" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:14px">
+                            <c:choose>
+                                <c:when test="${hasActivePlan}">
+                                    <p style="font-size:13px;margin:0">已在你的<a href="${ctx}/mine#plans">背诵计划</a>中，加油复习！</p>
+                                </c:when>
+                                <c:otherwise>
+                                    <form action="${ctx}/plan" method="post">
+                                        <input type="hidden" name="_csrf" value="${_csrf}"/>
+                                        <input type="hidden" name="action" value="add"/>
+                                        <input type="hidden" name="poemId" value="${poem.id}"/>
+                                        <input type="hidden" name="redirect" value="${ctx}/detail?id=${poem.id}"/>
+                                        <label for="planTargetDate" style="font-size:13px">定个小目标：加入背诵计划</label>
+                                        <div style="display:flex;gap:8px;margin-top:6px">
+                                            <input type="date" id="planTargetDate" name="targetDate" value="${defaultPlanDate}" style="flex:1;min-width:0;padding:5px 7px;border:1px solid var(--line-strong);border-radius:5px;font-size:12px"/>
+                                            <button class="btn btn-primary btn-sm" type="submit">添加</button>
+                                        </div>
+                                    </form>
+                                </c:otherwise>
+                            </c:choose>
+                        </div>
                         <form class="note-writer" action="${ctx}/note" method="post">
                             <input type="hidden" name="_csrf" value="${_csrf}"/>
                             <input type="hidden" name="poemId" value="${poem.id}">

@@ -14,6 +14,13 @@ public class AnswerRecord {
     private String stem;
     private String poemTitle;
     private String questionType;
+    private Integer essayScore;
+    private String teacherComment;
+    private Long gradedBy;
+    private Date gradedAt;
+    private String studentName;
+    private String answer;
+    private Integer poemId;
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -37,4 +44,19 @@ public class AnswerRecord {
     public void setPoemTitle(String poemTitle) { this.poemTitle = poemTitle; }
     public String getQuestionType() { return questionType; }
     public void setQuestionType(String questionType) { this.questionType = questionType; }
+
+    public Integer getEssayScore() { return essayScore; }
+    public void setEssayScore(Integer essayScore) { this.essayScore = essayScore; }
+    public String getTeacherComment() { return teacherComment; }
+    public void setTeacherComment(String teacherComment) { this.teacherComment = teacherComment; }
+    public Long getGradedBy() { return gradedBy; }
+    public void setGradedBy(Long gradedBy) { this.gradedBy = gradedBy; }
+    public Date getGradedAt() { return gradedAt; }
+    public void setGradedAt(Date gradedAt) { this.gradedAt = gradedAt; }
+    public String getStudentName() { return studentName; }
+    public void setStudentName(String studentName) { this.studentName = studentName; }
+    public String getAnswer() { return answer; }
+    public void setAnswer(String answer) { this.answer = answer; }
+    public Integer getPoemId() { return poemId; }
+    public void setPoemId(Integer poemId) { this.poemId = poemId; }
 }
