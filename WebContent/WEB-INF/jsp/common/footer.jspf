@@ -44,5 +44,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <%@ include file="confirm_modal.jspf" %>
 <script src="${ctx}/static/js/app.js"></script>
+<link rel="stylesheet" href="${ctx}/static/css/ai-assistant.css">
+<script src="${ctx}/static/js/ai-assistant.js" defer></script>
 </body>
 </html>

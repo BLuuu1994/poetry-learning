@@ -82,6 +82,21 @@ mysql -uroot -p gsw_db < db/06_fulltext_search.sql
 - `tests/UnitChecks.java`：**73 项**纯 Java 断言（无外部测试框架），覆盖 `UploadUtil`、`RangeUtil`、`PageBean`、`WebUtil.safeRedirect`、`Validator`、`LoginRateLimiter`、`StudyStatsUtil`（连续天数/目标日期边界/热力分级）、`StudyPlan` 标签、`OnlineCounterListener` 非负计数与 `PoemDaoImpl.toBooleanQuery` 清洗。
 - `tests/e2e_smoke.py`：**112 项**真实 Tomcat 9 + MySQL 8 端到端 HTTP 集成断言（Python 标准库），覆盖 V2 视频上传审核与后台管理、V3 安全红线与交卷幂等、以及 V4 全部亮点（搜索排序/高亮/耗时、无结果与联想、错题重练闭环、简答打分防覆盖、背诵计划越权隔离与去重、热力打卡等）。
 
+## AI 智能助教插件（V5）
+全站页面右下角悬浮「问 AI」入口（`/ai/chat` 与 `/ai/status`），调用 **DeepSeek-V4.1-Flash** 模型（接口模型 ID：`deepseek-flash`）：
+- **页面内容识别**：前端自动采集当前页面地址、标题、正文摘录、选中文字与练习页当前作答，随提问传给后端；回答结合当前页面，不重复询问页面已有信息。
+- **题目解析**：结合题干、选项与作答讲解思路、答案与易错点；练习页逐题解析按题号对应。
+- **网站导航**：模型可调用 `navigate` 工具生成可点击跳转按钮（服务端按站内路径白名单校验），回答中也可给出站内链接。
+- **诗词创作背景**：优先调用 `search_poems` / `get_poem_detail` 查询站内 37 万+ 篇诗文、逐句注释、赏析、创作背景与作者介绍；站内资料不足时调用 `web_search` 联网搜索（Bing 中文结果解析）并标注来源。
+- **学习任务指引与学习计划**：已登录用户可调用 `get_my_learning` 读取学习概况，`add_study_plan` 把篇目加入背诵计划（复用 `StudyService` 校验）；未登录时提示先登录。
+- **语音能力**：浏览器 `SpeechRecognition` 中文语音输入（麦克风按钮，不支持时友好降级）；可切换 `SpeechSynthesis` 朗读 AI 回复。
+- **交互与安全**：SSE 流式输出、工具调用进度提示、Markdown 安全渲染、会话历史（`sessionStorage`）；`/ai/chat` 纳入 CSRF 校验，按用户/IP 限流（每分钟 30 次），API Key 仅保存在服务端。
+- **配置方式**：`src/ai.properties` 提供模型与参数模板（API Key 为占位符，不入库真实密钥）；实际 Key 通过环境变量 `GSW_AI_API_KEY`（可选 `GSW_AI_BASE_URL`、`GSW_AI_MODEL`、`GSW_AI_THINKING`）注入。例如启动 Tomcat 前设置：
+  ```bash
+  export GSW_AI_API_KEY=你的DeepSeek_API_Key
+  ```
+  未配置 Key 时助手会给出明确提示，不影响网站其他功能。
+
 ## 部署注意（大文件上传）
 - 若前置 Nginx，请保持 `client_max_body_size 90m;`（已在 `deploy/nginx-gsw.conf` 配置）。
 - 建议将 Tomcat `conf/server.xml` 中 HTTP Connector 的 `maxSwallowSize` 调大（如 `-1` 或 `100000000`），确保超限时浏览器能完整收到友好错误提示而非连接被重置。
