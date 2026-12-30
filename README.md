@@ -15,16 +15,31 @@
 - `tools/`：诗词抓取、清洗、入库与课内诗词标记 Python 脚本
 - `deploy/`：WAR 打包脚本、Nginx 配置、上线脚本与操作手册
 
+## 环境版本组合（开题锁定，中途不得更换）
+| 类别 | 锁定版本 | 说明 |
+|---|---|---|
+| JDK | **11**（Eclipse Temurin / OpenJDK 11） | 与 Servlet 4.0 与源码语法匹配 |
+| Web 服务器 | **Apache Tomcat 9.x** | Servlet 4.0、`javax.*` 命名空间；不可换 Tomcat 10.1（`jakarta.*`） |
+| 数据库 | **MySQL 8.x** | 统一 `utf8mb4` 字符集 |
+| 开发工具 | **IDEA 社区版 + Smart Tomcat**（或 Eclipse 企业版） | 二选一，IDE 已配 Tomcat 时不再手工引入 servlet-api |
+| 前端 | HTML5 + CSS3 + 原生 JavaScript | 样式基于原型 CSS，未引入 SPA 框架 |
+| 模板 / 依赖 | **JSTL 1.2**（`http://java.sun.com/jsp/jstl/core`）、Gson、MySQL Connector/J 8.0.33 | 均已置于 `WebContent/WEB-INF/lib` |
+| 建模文档 | XMind / draw.io / 墨刀 | 站点地图、流程图、线框图 |
+
 ## 快速开始
-1. 安装 JDK 8+、Tomcat 8.5+/9、MySQL 8，并配置本机数据库连接。
-2. 导入数据库：
+1. 按上表安装 **JDK 11 + Tomcat 9 + MySQL 8 + IDEA（Smart Tomcat）**，执行 `java -version`、`javac -version`，启动 Tomcat 访问 `http://localhost:8080/` 确认欢迎页；创建数据库 `gsw_db`（`utf8mb4`）。
+2. 按顺序导入数据库脚本（全新库只需 `01` + `02` + 可选 `06`；老库依次补跑 `03`→`04`→`05`→`06`）：
    ```bash
-   mysql -uroot -p < db/01_create.sql
-   mysql -uroot -p < db/02_data.sql
+   mysql -uroot -p gsw_db < db/01_create.sql
+   mysql -uroot -p gsw_db < db/02_data.sql
+   mysql -uroot -p gsw_db < db/03_upgrade_video_admin.sql
+   mysql -uroot -p gsw_db < db/04_upgrade_redlines.sql
+   mysql -uroot -p gsw_db < db/05_upgrade_experience.sql
+   mysql -uroot -p gsw_db < db/06_fulltext_search.sql   # 可选但强烈建议，首次约 30–60 秒
    ```
-3. 修改 `src/db.properties` 中的 `jdbc.username` 和 `jdbc.password` 为你本机的 MySQL 账号密码。
-4. 使用 Tomcat 运行（可直接以 `WebContent` 为 Web 目录部署，或执行 `deploy/build-war.sh` 打包 WAR）。
-5. 首次登录可使用初始账号：`admin`（管理员）、`teacher`（教师）、`student`（学生），生产部署后请及时修改默认密码。
+3. 本机开发可修改 `src/db.properties` 的 `jdbc.username` / `jdbc.password`；**生产部署不要在文件里写明文密码**，统一通过环境变量注入 `GSW_DB_URL`、`GSW_DB_USERNAME`、`GSW_DB_PASSWORD`、`GSW_UPLOAD_DIR`、`GSW_AI_API_KEY`（`DbUtil` 优先读环境变量，`deploy/build-war.sh` 只打包脱敏模板）。
+4. 使用 IDEA/Smart Tomcat 运行（或执行 `deploy/build-war.sh` 打包 WAR 部署到 Tomcat 9）；访问 `/hello` 应输出 `Hello, Servlet!`，访问 `/home` 进入首页。
+5. 首次登录可使用初始账号：`admin`（管理员）、`teacher`（教师）、`student`（学生），**生产部署前必须修改默认口令并检查残留调试账号**。
 
 ## 协作
 欢迎通过 Issues 或 Pull Requests 提交问题与改进。
@@ -57,7 +72,7 @@ mysql -uroot -p gsw_db < db/06_fulltext_search.sql
 
 ## 用户使用红线与缺陷修复（V3）
 以下红线均在**服务端强制执行**（页面同步提供 `/rules`《用户使用红线公约》说明页）：
-- **注册七类组件与校验**：`register.jsp` 具备 text / password / radio / checkbox / select(教材版本) / textarea(学习目标) / file(头像) 七类带 `name` 组件；`Validator` 服务端兜底校验用户名、密码（8–64 位含字母数字且无空格）、昵称长度、邮箱格式、学段/教材版本白名单与协议勾选，失败回填原值（不回填密码）；昵称与学习目标经敏感词清洗；头像先通过图片大小/MIME/魔数预校验再建号，不产生半截账号；公开注册身份强制 `STUDENT`。
+- **注册七类组件与双端校验**：`register.jsp` 具备 text / password / radio / checkbox / select(教材版本) / textarea(学习目标) / file(头像) 七类带 `name` 组件；`app.js` 的 `initRegisterValidator()` 提供与服务端等价的 **JavaScript 前端就地校验**（失焦/输入/提交就地提示、未通过不提交），`Validator` 服务端强制兜底校验用户名、密码（8–64 位含字母数字且无空格）、两次密码一致、昵称长度、邮箱格式、学段/教材版本白名单、学习目标长度与协议勾选，失败回填原值（不回填密码）；昵称与学习目标经敏感词清洗；头像先通过图片大小/MIME/魔数预校验再建号，不产生半截账号；公开注册身份强制 `STUDENT`。
 - **登录防暴力破解**：`LoginRateLimiter` 按真实 socket IP 计数（不信任外部伪造 `X-Forwarded-For`），单 IP+用户名 10 分钟失败 5 次锁定 10 分钟，单 IP 10 分钟失败 30 次亦锁定；登录成功清除用户维度失败计数。
 - **交卷事务、幂等与判分语义**：整卷记录由 `AnswerDao.insertBatch` 在单一事务中批量写入，异常整体回滚；每次表单绑定会话一次性 `formToken`（原子消费、绑定用户与篇目）+ `answer_record(paper_no, question_id)` 唯一键双层防重；记录 `costSeconds`；ESSAY 简答题 `is_correct=-1`（待批阅），不进入错题本、不计入 80 分客观分。
 - **CSRF 全覆盖**：覆盖 `/admin`、`/teacher`、`/note`、`/comment`、`/learning`、`/favorite`、`/exam`、`/register`、页面表单 `/login` 等写入口；携带 `Authorization: Bearer` 的请求由自定义头鉴权天然免疫 CSRF。修复了 `app.js` 学习进度上报漏带 CSRF Token 导致静默 403 的问题。
@@ -80,7 +95,9 @@ mysql -uroot -p gsw_db < db/06_fulltext_search.sql
 
 ## 测试
 - `tests/UnitChecks.java`：**73 项**纯 Java 断言（无外部测试框架），覆盖 `UploadUtil`、`RangeUtil`、`PageBean`、`WebUtil.safeRedirect`、`Validator`、`LoginRateLimiter`、`StudyStatsUtil`（连续天数/目标日期边界/热力分级）、`StudyPlan` 标签、`OnlineCounterListener` 非负计数与 `PoemDaoImpl.toBooleanQuery` 清洗。
-- `tests/e2e_smoke.py`：**112 项**真实 Tomcat 9 + MySQL 8 端到端 HTTP 集成断言（Python 标准库），覆盖 V2 视频上传审核与后台管理、V3 安全红线与交卷幂等、以及 V4 全部亮点（搜索排序/高亮/耗时、无结果与联想、错题重练闭环、简答打分防覆盖、背诵计划越权隔离与去重、热力打卡等）。
+- `tests/e2e_smoke.py`：**113 项**真实 Tomcat 9 + MySQL 8 端到端 HTTP 集成断言（Python 标准库），覆盖 V2 视频上传审核与后台管理、V3 安全红线与交卷幂等、V4 全部亮点（搜索排序/高亮/耗时、无结果与联想、错题重练闭环、简答打分防覆盖、背诵计划越权隔离与去重、热力打卡等）与注册前端校验挂载检查。
+- `tests/register_frontend_check.js`：**19 项**纯 Node 无依赖的前端行为断言，在最小 DOM 上真实执行 `app.js`，验证空表单/弱口令/非法邮箱/超长目标/非法头像/协议未勾选均被 `preventDefault()` 拦截并就地提示、合法输入放行（与服务端 `Validator` 规则等价）。
+- 运行方式：先启动独立测试 Tomcat，再执行 `python tests/e2e_smoke.py --base http://127.0.0.1:18080 --fixture build/e2e-fixtures/sample.mp4`；前端校验行为测试执行 `node tests/register_frontend_check.js`。
 
 ## AI 智能助教插件（V5）
 全站页面右下角悬浮「问 AI」入口（`/ai/chat` 与 `/ai/status`），调用 **DeepSeek-V4.1-Flash** 模型（接口模型 ID：`deepseek-flash`）：

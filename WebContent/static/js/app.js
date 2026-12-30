@@ -488,6 +488,168 @@
     });
   }
 
+  /* ---------- 注册：JS 前端就地校验（与服务端 Validator 等价；服务端仍强制兜底） ---------- */
+  function initRegisterValidator() {
+    var form = document.getElementById('registerForm');
+    if (!form) return;
+
+    var USERNAME_RE = /^[A-Za-z0-9_]{4,20}$/;
+    var EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+    var STAGES = ['小学', '初中', '高中', '成人'];
+    var EDITIONS = ['部编版', '人教版', '苏教版', '北师大版', '其他'];
+    var AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    var AVATAR_EXTS = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+    var MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
+    function byId(id) { return document.getElementById(id); }
+    function value(el) { return el ? (el.value || '').trim() : ''; }
+    function checkedRadio(name) {
+      var list = form.querySelectorAll('input[type=radio][name="' + name + '"]:checked');
+      return list.length ? value(list[0]) : '';
+    }
+    function radioGroup(name) {
+      var list = form.querySelectorAll('input[type=radio][name="' + name + '"]');
+      return list.length ? list[0] : null;
+    }
+
+    var rules = [
+      {
+        el: byId('regUser'),
+        check: function (el) {
+          return USERNAME_RE.test(value(el)) ? '' : '用户名需为 4–20 位字母、数字或下划线';
+        }
+      },
+      {
+        el: byId('regPass'),
+        check: function (el) {
+          var p = el.value || '';
+          if (p.length < 8 || p.length > 64 || !/[A-Za-z]/.test(p) || !/[0-9]/.test(p) || /\s/.test(p)) {
+            return '密码需为 8–64 位且同时包含字母与数字，不能包含空格';
+          }
+          return '';
+        }
+      },
+      {
+        el: byId('regPass2'),
+        check: function (el) {
+          var p1 = byId('regPass');
+          return el.value === (p1 ? p1.value : '') && el.value ? '' : '两次输入的密码不一致';
+        }
+      },
+      {
+        el: byId('regNick'),
+        check: function (el) {
+          var n = value(el);
+          if (n.length > 20) return '昵称长度不能超过 20 个字符';
+          if (/[\x00-\x1f\x7f]/.test(n)) return '昵称不能包含控制字符';
+          return '';
+        }
+      },
+      {
+        el: radioGroup('stage'),
+        check: function () {
+          var s = checkedRadio('stage') || '初中';
+          return STAGES.indexOf(s) >= 0 ? '' : '学段只能选择：小学、初中、高中或成人';
+        }
+      },
+      {
+        el: byId('regEdition'),
+        check: function (el) {
+          var e = value(el) || '部编版';
+          return EDITIONS.indexOf(e) >= 0 ? '' : '教材版本不在允许范围内';
+        }
+      },
+      {
+        el: byId('regEmail'),
+        check: function (el) {
+          var e = value(el);
+          if (!e) return '';
+          return e.length <= 100 && EMAIL_RE.test(e) ? '' : '邮箱格式不正确，请检查后重试';
+        }
+      },
+      {
+        el: byId('regGoal'),
+        check: function (el) {
+          return value(el).length > 300 ? '学习目标长度不能超过 300 字' : '';
+        }
+      },
+      {
+        el: byId('regAvatar'),
+        check: function (el) {
+          var f = el && el.files && el.files[0];
+          if (!f || !f.size) return '';
+          var ext = (f.name || '').split('.').pop().toLowerCase();
+          var typeOk = AVATAR_TYPES.indexOf(f.type) >= 0 || AVATAR_EXTS.indexOf(ext) >= 0;
+          if (!typeOk || f.size > MAX_AVATAR_BYTES) {
+            return '头像仅支持 JPG/PNG/WEBP/GIF 且不超过 5MB';
+          }
+          return '';
+        }
+      },
+      {
+        el: byId('agree'),
+        check: function (el) {
+          return el && el.checked ? '' : '请先勾选并同意《用户协议》与《内容声明》后再注册';
+        }
+      }
+    ];
+
+    function messageBox(el) {
+      var field = el.closest ? el.closest('.field') : null;
+      if (!field) return null;
+      var box = field.querySelector('.field-error');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'field-error';
+        box.setAttribute('role', 'alert');
+        field.appendChild(box);
+      }
+      return box;
+    }
+
+    function validateRule(rule) {
+      if (!rule || !rule.el) return true;
+      var msg = rule.check(rule.el);
+      var box = messageBox(rule.el);
+      if (box) {
+        box.textContent = msg;
+        box.classList.toggle('is-visible', !!msg);
+      }
+      var target = rule.el.type === 'radio' || rule.el.type === 'checkbox'
+        ? (rule.el.closest ? rule.el.closest('.radio-row, .check-row') : rule.el)
+        : rule.el;
+      if (target && target.setAttribute) target.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      return !msg;
+    }
+
+    rules.forEach(function (rule) {
+      if (!rule.el) return;
+      ['blur', 'change', 'input'].forEach(function (evt) {
+        rule.el.addEventListener(evt, function () { validateRule(rule); });
+      });
+    });
+    if (byId('regPass')) {
+      byId('regPass').addEventListener('input', function () {
+        var r = rules[2];
+        if (r && r.el && r.el.value) validateRule(r);
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      var first = null;
+      rules.forEach(function (rule) {
+        if (!validateRule(rule) && !first) first = rule.el;
+      });
+      if (first) {
+        e.preventDefault();
+        if (first.focus) first.focus();
+        toast('请先修正表单中的错误后再注册', true);
+        return false;
+      }
+      return true;
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initDetail();
     initExam();
@@ -495,5 +657,6 @@
     initTheme();
     initSuggest();
     initAjaxFavorite();
+    initRegisterValidator();
   });
 })();

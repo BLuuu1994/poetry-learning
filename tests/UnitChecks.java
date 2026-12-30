@@ -172,7 +172,8 @@ public class UnitChecks {
         plan.setStatus("DONE");
         check("已背熟".equals(plan.getDeadlineLabel()), "StudyPlan DONE label ok");
         plan.setStatus("DOING");
-        plan.setTargetDate(java.sql.Date.valueOf(today));
+        // getDaysLeft() 以系统当天为准，此处必须用真实当天构造，避免与日历推进脱钩
+        plan.setTargetDate(java.sql.Date.valueOf(java.time.LocalDate.now()));
         check("今天截止".equals(plan.getDeadlineLabel()) && "plan-soon".equals(plan.getDeadlineCss()), "StudyPlan due-today label and css ok");
 
         // OnlineCounterListener：异常销毁顺序下底层计数器不为负

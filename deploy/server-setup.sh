@@ -3,7 +3,7 @@
 # 古诗文讲解学习网站 —— Ubuntu 22.04 服务器环境初始化
 # 适用：腾讯云轻量应用服务器 2核4G，Linux Ubuntu 22.04
 # 用法：
-#   1) 把 db/01_create.sql、db/02_data.sql 上传到 /root/gsw-sql/
+#   1) 把 db/01_create.sql ~ db/06_fulltext_search.sql 上传到 /root/gsw-sql/
 #   2) 把本文件和 nginx-gsw.conf 上传到 /root/gsw-deploy/
 #   3) sudo bash /root/gsw-deploy/server-setup.sh
 # =====================================================
@@ -54,11 +54,20 @@ GRANT ALL PRIVILEGES ON gsw_db.* TO 'gsw'@'localhost';
 FLUSH PRIVILEGES;
 SQL
 
-echo "[6/8] 导入建表与演示数据"
+echo "[6/8] 按序导入建表、数据与幂等升级脚本（01→02→03→04→05→06）"
 if [[ -f /root/gsw-sql/01_create.sql && -f /root/gsw-sql/02_data.sql ]]; then
-  mysql -u root < /root/gsw-sql/01_create.sql
-  mysql -u root < /root/gsw-sql/02_data.sql
-  echo "已导入 22 张表与演示数据。请尽快修改演示账号密码（见操作手册）。"
+  for f in 01_create.sql 02_data.sql 03_upgrade_video_admin.sql 04_upgrade_redlines.sql 05_upgrade_experience.sql 06_fulltext_search.sql; do
+    if [[ -f "/root/gsw-sql/$f" ]]; then
+      echo "  - 执行 $f"
+      if [[ "$f" == "06_fulltext_search.sql" ]]; then
+        echo "    （首次建立 ngram 中文全文索引约需 30–60 秒，幂等可重复执行）"
+      fi
+      mysql -u root gsw_db < "/root/gsw-sql/$f"
+    else
+      echo "  - 跳过缺失脚本 $f"
+    fi
+  done
+  echo "已导入 25 张表与演示数据；请尽快修改初始演示账号 admin / teacher / student 的默认密码，并在 Tomcat 环境注入 GSW_DB_PASSWORD 与 GSW_AI_API_KEY（见上线操作手册）。"
 else
   echo "跳过：未找到 /root/gsw-sql/01_create.sql 与 02_data.sql"
 fi

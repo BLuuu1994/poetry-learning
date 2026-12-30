@@ -386,6 +386,14 @@ def main():
     )
     ok(bool(seven_ok), '七类表单组件（text/password/radio/checkbox/select/textarea/file）齐全且均设 name')
 
+    # JS 前端校验已挂载（与服务端 Validator 并存，novalidate 仅关闭浏览器默认气泡）
+    st, _, jsbody = regc.req('GET', '/static/js/app.js')
+    jstext = jsbody.decode('utf-8')
+    ok(st == 200 and 'id="registerForm"' in rhtml and 'novalidate' in rhtml
+       and 'initRegisterValidator' in jstext and 'AVATAR_TYPES' in jstext
+       and 'e.preventDefault();' in jstext,
+       '注册表单挂载 JS 前端就地校验（与服务端校验并存，不等同仅靠 HTML5 required）')
+
     # 无 CSRF 的注册 POST 被拒 403
     st, _, _ = regc.req('POST', f'/register?_csrf=wrong', {'username': 'nocsrfuser1', 'password': 'Passw0rd1'})
     ok(st == 403, '注册写操作缺少有效 CSRF Token 返回 403')

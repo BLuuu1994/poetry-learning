@@ -20,7 +20,7 @@
                 <button type="button" class="is-active" role="tab" aria-selected="true">注册</button>
             </div>
 
-            <form class="auth-panel is-active" action="${ctx}/register?_csrf=${_csrf}" method="post" enctype="multipart/form-data" novalidate>
+            <form id="registerForm" class="auth-panel is-active" action="${ctx}/register?_csrf=${_csrf}" method="post" enctype="multipart/form-data" novalidate>
                 <input type="hidden" name="_csrf" value="${_csrf}"/>
                 <c:if test="${not empty error}">
                     <div class="form-error"><c:out value="${error}"/></div>

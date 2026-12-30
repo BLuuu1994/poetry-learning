@@ -1,7 +1,9 @@
 # =====================================================
-# 生产环境数据库连接配置模板
-# 用法：复制本文件为 deploy/db.properties，填写真实密码后运行 build-war.sh
-# 注意：deploy/db.properties 含密码，不要提交到 Git 或公开分享
+# 生产环境数据库连接参数参考模板（仅列出可用键名与推荐值）
+# 推荐做法：不要在文件里填写真实密码，也不要把含密码的文件打进 WAR 或提交 Git；
+#           在服务器 Tomcat 进程中通过环境变量注入 GSW_DB_URL / GSW_DB_USERNAME /
+#           GSW_DB_PASSWORD / GSW_UPLOAD_DIR / GSW_AI_API_KEY（DbUtil 会优先读取环境变量）。
+# 若确需外部配置文件，可在打包时传 DB_PROPERTIES=/绝对路径/生产配置.properties 给 build-war.sh。
 # =====================================================
 
 jdbc.driver=com.mysql.cj.jdbc.Driver
